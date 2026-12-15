@@ -652,8 +652,19 @@ $('xq').oninput=e=>{xQ=e.target.value;renderBrowse()};
 
 // ===== รถเมล์ 3 มิติ (จำลอง) + ศาลาที่พักผู้โดยสาร + ป๊อปอัปป้าย =====
 const BUSV=6,BUSH=600; // ความเร็วเฉลี่ย 6 ม./วินาที (≈22 กม./ชม. รวมจอดป้าย) ออกทุก 10 นาที — ค่าจำลอง
+// ต่อชิ้นถนนสั้นๆ ของ OpenStreetMap ให้เป็นเส้นยาว (ปลายห่างกันไม่เกิน 25 ม. ถือว่าต่อกัน ไม่สนลำดับหรือทิศ)
+function chainLocal(lines){let P=lines.map(l=>l.map(([lng,lat])=>L3(lat,lng))).filter(l=>l.length>1);
+  const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let merged=true;
+  while(merged){merged=false;
+    for(let i=0;i<P.length&&!merged;i++)for(let j=0;j<P.length&&!merged;j++){if(i===j)continue;const A=P[i],B=P[j];
+      if(d(A[A.length-1],B[0])<25){P[i]=A.concat(B.slice(1));merged=true}
+      else if(d(A[A.length-1],B[B.length-1])<25){P[i]=A.concat(B.slice(0,-1).reverse());merged=true}
+      else if(d(A[0],B[0])<25){P[i]=B.slice(1).reverse().concat(A);merged=true}
+      if(merged)P.splice(j,1)}}
+  return P}
 function mkSim(it){
-  const pieces=(it.lines||[]).map(l=>{const P=l.map(([lng,lat])=>L3(lat,lng)),c=[0];for(let i=1;i<P.length;i++)c.push(c[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return{P,c,len:c[c.length-1]}}).filter(p=>p.len>500);
+  let pieces=chainLocal(it.lines||[]).map(P=>{const c=[0];for(let i=1;i<P.length;i++)c.push(c[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return{P,c,len:c[c.length-1]}});
+  const longest=Math.max(0,...pieces.map(p=>p.len));pieces=pieces.filter(p=>p.len>Math.min(500,longest*.5)&&p.len>80);
   pieces.sort((a,b)=>b.len-a.len);
   const at=(pc,s)=>{const c=pc.c;s=Math.max(0,Math.min(pc.len,s));let lo=0,hi=c.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(c[m]<=s)lo=m;else hi=m}
     const f=(s-c[lo])/((c[hi]-c[lo])||1),A=pc.P[lo],B=pc.P[hi],l=Math.hypot(B[0]-A[0],B[1]-A[1])||1;return{x:A[0]+(B[0]-A[0])*f,y:A[1]+(B[1]-A[1])*f,dx:(B[0]-A[0])/l,dy:(B[1]-A[1])/l}};
