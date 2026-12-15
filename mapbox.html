@@ -88,7 +88,7 @@ body[data-z=near] .tr span{display:block}
         <div class="ft">หมวด</div><div class="chips sm" id="xcats"></div>
         <div class="ft" id="xopt">ผู้ให้บริการ</div><div class="chips sm" id="xops"></div>
         <div id="xlist" class="xlist"></div>
-        <p class="hint">ข้อมูลสายจาก OpenStreetMap อาจไม่ครบหรือไม่อัปเดต ดูรายละเอียดป้ายเพิ่มได้ที่ transitbangkok.com</p>
+        <p class="hint"><span id="xsrc"></span> ข้อมูลบางสายอาจไม่ครบ กด "รายละเอียด" เพื่อดูป้ายและเวลาที่ transitbangkok.com</p>
       </div></div>
     <div class="card" id="res" hidden></div>
     <div class="card" id="stn"><p class="hint">แตะสถานีบนแผนที่เพื่อดูเวลารถขบวนถัดไป</p></div>
@@ -505,12 +505,23 @@ function addEntries(els){const G={};(XCAT?XCAT.list:[]).forEach(g=>G[g.key]=g);
   const list=Object.values(G).map(g=>({...g,cat:g.mode==='bus'?busCat(g.ref):boatCat(g.name+' '+g.ref),opc:opCat(g.op)}));
   list.sort((a,b)=>(a.ref||a.name).localeCompare(b.ref||b.name,'th',{numeric:true}));
   XCAT={t:XCAT?XCAT.t:Date.now(),list};try{localStorage.setItem(XKEY,JSON.stringify(XCAT))}catch(e){}}
+// ไฟล์ข้อมูลรถเมล์ที่ GitHub Actions สร้างไว้ในเว็บ (bus/) — ถ้าไม่มี ค่อยดึงสดจาก OpenStreetMap
+const BUS='bus/';let BSTOPS=null;
+async function loadBaked(){
+  try{const r=await fetch(BUS+'index.json',{cache:'no-cache'});if(!r.ok)return null;const j=await r.json();
+    const list=j.list.map(g=>({key:g.k,mode:g.m,ref:g.ref,name:g.name,from:g.from,to:g.to,op:g.op,n:g.n,w:g.w,ids:[],
+      cat:g.m==='bus'?busCat(g.ref):boatCat(g.name+' '+g.ref),opc:opCat(g.op)})).filter(g=>g.w>0);
+    return XCAT={t:Date.now(),list,baked:j.t}}catch(e){return null}}
 async function loadCat(){
   if(XCAT)return XCAT;
+  if(await loadBaked())return XCAT;
   try{const c=JSON.parse(localStorage.getItem(XKEY)||'null');if(c&&Date.now()-c.t<7*864e5)return XCAT=c}catch(e){}
   const j=await ovp('[out:json][timeout:90];relation["route"~"^(bus|ferry)$"](13.5,100.25,14.05,100.95);out tags;');
   addEntries(j.elements);return XCAT}
+const dec5=e=>{const o=[];let a=e[0],b=e[1];o.push([b/1e5,a/1e5]);for(let k=2;k<e.length;k+=2){a+=e[k];b+=e[k+1];o.push([b/1e5,a/1e5])}return o};
 async function loadRoute(g){
+  if(g.n!==undefined){const r=await fetch(BUS+'r/'+g.n+'.json');if(!r.ok)throw new Error('route');const j=await r.json();
+    return{lines:j.l.map(dec5),stops:j.s.map(([a,b,n])=>({n,c:[b,a]}))}}
   const j=await ovp(`[out:json][timeout:60];relation(id:${g.ids.join(',')});out geom;node(r);out body;`);
   const lines=[],stops=[];
   j.elements.forEach(e=>{
@@ -559,6 +570,7 @@ async function renderBrowse(){
   if(!XCAT){L.innerHTML='<p class="hint">กำลังโหลดรายชื่อสายจาก OpenStreetMap…</p>';
     try{await loadCat()}catch(e){L.innerHTML='<p class="hint">โหลดรายชื่อสายไม่สำเร็จ ลองรีเฟรชอีกครั้ง</p>';return}
     return renderBrowse()}
+  xNote(XCAT.baked?'':'ยังไม่มีไฟล์ข้อมูลรถเมล์ในเว็บ กำลังใช้การดึงสด (อาจช้าหรือไม่สำเร็จ)');const src=$('xsrc');if(src)src.textContent=XCAT.baked?`ข้อมูลรถเมล์/เรือจาก OpenStreetMap อัปเดต ${XCAT.baked}`:'';
   const all=XCAT.list.filter(g=>g.mode===xTab),cnt=(arr,f)=>{const o={};arr.forEach(g=>o[g[f]]=(o[g[f]]||0)+1);return o};
   const chips=(id,f,cur,set)=>{const c=cnt(all,f),ks=Object.keys(c).sort((a,b)=>c[b]-c[a]);
     $(id).innerHTML=[`<button data-v="ทั้งหมด" class="${cur==='ทั้งหมด'?'on':''}">ทั้งหมด ${all.length}</button>`,...ks.map(k=>`<button data-v="${esc(k)}" class="${cur===k?'on':''}">${esc(k)} ${c[k]}</button>`)].join('');
@@ -575,6 +587,10 @@ async function renderBrowse(){
 // ----- รถเมล์ใกล้สถานี -----
 async function nearBus(s){NB[s]='loading';drawStn();
   try{await loadCat().catch(()=>{});const p=LL[s];
+    if(XCAT&&XCAT.baked){if(!BSTOPS){const r=await fetch(BUS+'stops.json');BSTOPS=await r.json()}
+      const byN=new Map(XCAT.list.map(g=>[g.n,g.key])),set=new Set();
+      BSTOPS.forEach(([a,b,ns])=>{if(Math.abs(a-p.lat)<.004&&Math.abs(b-p.lng)<.004&&dM(p,{lat:a,lng:b})<350)ns.forEach(n=>{const k=byN.get(n);if(k&&k.startsWith('bus:'))set.add(k)})});
+      NB[s]=[...set].sort((a,b)=>a.localeCompare(b,'th',{numeric:true}));if(selSt===s)drawStn();return}
     const j=await ovp(`[out:json][timeout:40];(node(around:350,${p.lat},${p.lng})["highway"="bus_stop"];node(around:350,${p.lat},${p.lng})["public_transport"="platform"]["bus"="yes"];)->.s;rel(bn.s)["route"="bus"];out tags;`);
     addEntries(j.elements);const keys=[...new Set(j.elements.map(e=>{const n=mkEntry(e);return n&&n.key}).filter(Boolean))];
     keys.sort((a,b)=>a.localeCompare(b,'th',{numeric:true}));NB[s]=keys}
