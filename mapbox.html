@@ -96,13 +96,12 @@ body[data-z=near] .tr span{display:block}
 <div class="app">
   <div id="map"></div>
   <aside>
-    <div class="card"><h1>แผนที่รถไฟฟ้ากรุงเทพฯ</h1><div class="clock">เวลา <b id="clk">--:--</b> · <span class="ds est">ESTIMATED</span> ตำแหน่งรถไฟฟ้าประมาณจากความถี่เดินรถ ไม่ใช่ GPS</div><div class="clock" id="trk"></div>
+    <div class="card"><h1>แผนที่รถไฟฟ้ากรุงเทพฯ</h1><div class="clock">เวลา <b id="clk">--:--</b> · <span class="ds est">ESTIMATED</span> ตำแหน่งรถไฟฟ้าและรถเมล์ประมาณจากความถี่เดินรถ ไม่ใช่ GPS</div><div class="clock" id="trk"></div>
       <form id="pf"><input id="fA" list="dl" placeholder="ต้นทาง: สถานี ป้ายรถเมล์ หรือตำแหน่งปัจจุบัน" autocomplete="off"><button type="button" class="swap" id="swap" aria-label="สลับ">⇅</button>
         <input id="fB" list="dl" placeholder="ปลายทาง: สถานีหรือป้ายรถเมล์" autocomplete="off"><button type="button" class="loc" id="loc">📍 ใช้ตำแหน่งปัจจุบันเป็นต้นทาง</button><button class="go">หาเส้นทาง</button></form>
       <p id="err" hidden></p><datalist id="dl"></datalist></div>
     <div class="card"><div class="mt">อยากเดินทางด้วย</div>
       <div class="chips" id="mchips"><button data-m="rail" class="on">รถไฟฟ้า</button><button data-m="bus">รถเมล์</button><button data-m="boat">เรือ</button><button data-m="van">รถตู้</button><button data-m="song">สองแถว</button></div>
-      <label class="demo"><input type="checkbox" id="demo"> แสดงรถเมล์จำลอง <span class="ds demo">DEMO</span><small>โหมดสาธิตเท่านั้น ตำแหน่งและเวลาไม่ใช่ข้อมูลจริง (ผู้ให้บริการยังไม่เปิด GPS ให้ใช้)</small></label>
       <div class="dsl"><span class="ds live">LIVE</span> GPS จริง (ยังไม่มีแหล่งข้อมูล) · <span class="ds est">ESTIMATED</span> ประมาณการ · <span class="ds sch">SCHEDULED</span> ตามตาราง</div>
       <p class="hint" id="xnote" hidden></p>
       <div id="xsel" class="xsel"></div>
@@ -672,7 +671,7 @@ function addXLayers(){
   drawX()}
 document.querySelectorAll('#mchips [data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='rail'&&MODES.rail&&!MODES.bus&&!MODES.boat){xNote('เลือกไว้อย่างน้อย 1 อย่าง');return}xNote('');setMode(m,!MODES[m])});
 $('xq').oninput=e=>{xQ=e.target.value;renderBrowse()};
-$('bGo').onclick=()=>busSearch();$('demo').onchange=e=>{DEMO=e.target.checked;if(map)map.triggerRepaint();drawX()};['A','B'].forEach(w=>$('b'+w).oninput=()=>{BSEL[w]=null});
+$('bGo').onclick=()=>busSearch()['A','B'].forEach(w=>$('b'+w).oninput=()=>{BSEL[w]=null});
 
 // ===== รถเมล์ 3 มิติ (จำลอง) + ศาลาที่พักผู้โดยสาร + ป๊อปอัปป้าย =====
 const BUSV=6,BUSH=600; // ความเร็วเฉลี่ย 6 ม./วินาที (≈22 กม./ชม. รวมจอดป้าย) ออกทุก 10 นาที — ค่าจำลอง
@@ -699,7 +698,7 @@ function mkSim(it){
     return{n:st.n,c:st.c,x:q[0],y:q[1],...best}});
   return{pieces,at,stops}}
 // ตำแหน่งรถทุกคันของสายนี้ ณ เวลา t
-let DEMO=false;
+let DEMO=true; // รถเมล์วิ่งตลอด (ตำแหน่งประมาณการ ไม่ใช่ GPS)
 function busesNow(it,t,cb){const S=it.sim;if(!S||!DEMO)return;
   S.pieces.forEach((pc,pi)=>{const T=2*pc.len/BUSV,n=Math.max(1,Math.ceil(T/BUSH)),off=(pi*97+it.ref.length*131)%BUSH;
     for(let k=0;k<n;k++){const ph=((t+off+k*BUSH)%T+T)%T,s=ph*BUSV,fwd=s<=pc.len,ss=fwd?s:2*pc.len-s,q=S.at(pc,ss),d=fwd?1:-1;
@@ -765,8 +764,8 @@ function stopPopup(lng,lat,name){
   const t=now(),q=L3(lat,lng),el=document.createElement('div');el.className='pp';
   const here=XSEL.filter(x=>x.mode==='bus'&&x.sim).map(x=>{const st=x.sim.stops.find(s=>Math.hypot(s.x-q[0],s.y-q[1])<45);return st&&{x,eta:busEta(x,st,t)}}).filter(Boolean);
   const mn=v=>v==null?'—':v<60?'กำลังมา':'≈ '+Math.round(v/60)+' นาที';
-  el.innerHTML=`<b class="pt">${esc(name)}</b>`+(here.length?here.map(h=>`<div class="pr" style="--c:${h.x.color}"><span>${esc(h.x.ref)}</span><div>${esc(xLabel(h.x))}<small>${h.eta?`<span class="ds demo">DEMO</span> ขาไป ${mn(h.eta[0])} · ขากลับ ${mn(h.eta[1])}`:'<span class="ds none">ไม่มีข้อมูลสด</span> ยังไม่มีเวลามาถึงจริง'}</small></div></div>`).join(''):'')
-    +'<div class="po"><small>กำลังหาสายอื่นที่ผ่านป้ายนี้…</small></div><small class="pn">ผู้ให้บริการยังไม่เปิดตำแหน่งรถ/เวลามาถึงแบบสด</small>';
+  el.innerHTML=`<b class="pt">${esc(name)}</b>`+(here.length?here.map(h=>`<div class="pr" style="--c:${h.x.color}"><span>${esc(h.x.ref)}</span><div>${esc(xLabel(h.x))}<small>${h.eta?`<span class="ds est">ประมาณ</span> ขาไป ${mn(h.eta[0])} · ขากลับ ${mn(h.eta[1])}`:'<span class="ds none">ไม่มีข้อมูลสด</span> ยังไม่มีเวลามาถึงจริง'}</small></div></div>`).join(''):'')
+    +'<div class="po"><small>กำลังหาสายอื่นที่ผ่านป้ายนี้…</small></div><small class="pn"><span class="ds est">ESTIMATED</span> ตำแหน่งและเวลารถเมล์เป็นค่าประมาณ ยังไม่มี GPS จากผู้ให้บริการ</small>';
   el.querySelector('.po').innerHTML='';
   new mapboxgl.Popup({closeButton:true,offset:10,maxWidth:'300px'}).setLngLat([lng,lat]).setDOMContent(el).addTo(map)}
 
@@ -780,13 +779,14 @@ async function loadStops(){
     XCAT.list.forEach(g=>(g.q||[]).forEach((q,d)=>q.forEach((sid,pos)=>{if(S[sid])S[sid].R.push([g,d,pos])})));
     const G=new Map(),C=.002;S.forEach(s=>{const k=Math.floor(s.lat/C)+':'+Math.floor(s.lng/C);(G.get(k)||G.set(k,[]).get(k)).push(s.i)});
     const near=(lat,lng,R)=>{const a0=Math.floor(lat/C),b0=Math.floor(lng/C),o=[];for(let a=a0-1;a<=a0+1;a++)for(let b=b0-1;b<=b0+1;b++)(G.get(a+':'+b)||[]).forEach(i=>{const d=dM({lat,lng},S[i]);if(d<=R)o.push([i,d])});return o.sort((x,y)=>x[1]-y[1])};
-    const names=[...new Set(S.map(s=>s.n))].sort((a,b)=>a.localeCompare(b,'th'));
+    const names=[...new Set(S.map(s=>s.n).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'th'));
     const dl=$('bdl');if(dl){dl.innerHTML='';names.forEach(n=>{const o=document.createElement('option');o.value=n;dl.append(o)})}
     const dm=$('dl');if(dm){const have=new Set([...dm.options].map(o=>o.value));names.forEach(n=>{if(have.has(n))return;const o=document.createElement('option');o.value=n;dm.append(o)})}
     return BS={S,near,names}})()}
 // ป้ายเดียวกันทั้งสองฝั่งถนน (ชื่อเดียวกัน ห่างไม่เกิน 80 ม.)
-const stopGroup=i=>{const s=BS.S[i];return BS.near(s.lat,s.lng,80).map(x=>x[0]).filter(j=>BS.S[j].n===s.n)};
-const dirName=(g,d)=>{const q=g.q[d];return BS.S[q[0]].n+' → '+BS.S[q[q.length-1]].n};
+const stopGroup=i=>{const s=BS.S[i];return BS.near(s.lat,s.lng,s.n?80:30).map(x=>x[0]).filter(j=>BS.S[j].n===s.n)};
+const sn=i=>BS.S[i].n||'ป้ายรถเมล์ (ไม่มีชื่อในข้อมูล)';
+const dirName=(g,d)=>{const q=g.q[d],f=q.find(i=>BS.S[i].n),l=[...q].reverse().find(i=>BS.S[i].n);return f!=null&&l!=null&&f!==l?BS.S[f].n+' → '+BS.S[l].n:'ทิศทางที่ '+(d%2+1)};
 const refCmp=(a,b)=>a.localeCompare(b,'th',{numeric:true});
 
 // ---- ชั้นป้ายบนแผนที่ ----
@@ -798,7 +798,7 @@ async function ensureStopLayer(){
       g.fillStyle='#2442b8';g.fillRect(15,12,18,16);g.fillStyle='#fff';g.fillRect(17,14,14,6);g.fillStyle='#2442b8';g.fillRect(16,28,4,3);g.fillRect(28,28,4,3);
       g.beginPath();g.moveTo(18,37);g.lineTo(30,37);g.lineTo(24,46);g.fill();
       map.addImage('bstop',g.getImageData(0,0,48,48),{pixelRatio:2})}catch(e){}
-    map.addSource('allstops',{type:'geojson',data:FC(D.S.filter(s=>s.R.length).map(s=>({type:'Feature',properties:{i:s.i},geometry:{type:'Point',coordinates:[s.lng,s.lat]}})))});
+    map.addSource('allstops',{type:'geojson',data:FC(D.S.map(s=>({type:'Feature',properties:{i:s.i},geometry:{type:'Point',coordinates:[s.lng,s.lat]}})))});
     if(map.hasImage&&map.hasImage('bstop'))map.addLayer({id:'allstops',type:'symbol',source:'allstops',minzoom:15,layout:{'icon-image':'bstop','icon-anchor':'bottom','icon-allow-overlap':true}});
     else map.addLayer({id:'allstops',type:'circle',source:'allstops',minzoom:15,paint:{'circle-color':'#fff','circle-stroke-color':'#2442b8','circle-stroke-width':3,'circle-radius':6}});
     map.on('click','allstops',e=>{const f=e.features&&e.features[0];if(f)stopSheet(f.properties.i)});
@@ -812,18 +812,18 @@ function stopSheet(i){
   const L=[...rows.values()].filter(r=>r.pos<r.g.q[r.d].length-1).sort((a,b)=>refCmp(a.g.ref,b.g.ref));
   const el=document.createElement('div');el.className='pp ps';
   const mn=v=>v==null?'':v<60?' · กำลังมา':' · ≈ '+Math.round(v/60)+' นาที';
-  el.innerHTML=`<div class="psh"><small>ป้ายรถเมล์</small><b>${esc(s.n)}</b></div><div class="psl">`+(L.length?L.map(r=>{
-      const sel=XSEL.find(x=>x.key===r.g.key);let eta='';if(sel&&sel.sim){const st=sel.sim.stops.find(z=>dM({lat:z.c[1],lng:z.c[0]},BS.S[r.j])<45);const e=st&&busEta(sel,st,t);if(e)eta=' · DEMO'+mn(Math.min(e[0],e[1]))}
+  el.innerHTML=`<div class="psh"><small>ป้ายรถเมล์</small><b>${esc(sn(i))}</b></div><div class="psl">`+(L.length?L.map(r=>{
+      const sel=XSEL.find(x=>x.key===r.g.key);let eta='';if(sel&&sel.sim){const st=sel.sim.stops.find(z=>dM({lat:z.c[1],lng:z.c[0]},BS.S[r.j])<45);const e=st&&busEta(sel,st,t);if(e)eta=' · รถคันถัดไป'+mn(Math.min(e[0],e[1]))}
       return`<button class="psr${sel?' on':''}" data-k="${esc(r.g.key)}" style="${sel?'--c:'+sel.color:''}"><b>${esc(r.g.ref||MODE_N[r.g.mode])}</b><span>${esc(dirName(r.g,r.d))}<small>${r.g.mode!=='bus'?MODE_N[r.g.mode]+' · ':''}${esc(r.g.opc)}${eta}</small></span></button>`}).join('')
-    :'<p class="hint">ไม่มีข้อมูลสายที่จอดป้ายนี้</p>')+`</div><div class="psa"><button data-ab="A">ไปจากป้ายนี้</button><button data-ab="B">ไปป้ายนี้</button></div><small class="pn"><span class="ds none">ไม่มีข้อมูลสด</span> ผู้ให้บริการยังไม่เปิดตำแหน่งรถ/เวลามาถึง${DEMO?' · เวลาที่แสดงมาจากโหมดสาธิต':''}</small>`;
+    :'<p class="hint">ยังไม่มีข้อมูลสายที่จอดป้ายนี้ใน OpenStreetMap</p>')+`</div><div class="psa"><button data-ab="A">ไปจากป้ายนี้</button><button data-ab="B">ไปป้ายนี้</button></div><small class="pn"><span class="ds est">ESTIMATED</span> ตำแหน่งและเวลารถเมล์เป็นค่าประมาณ ยังไม่มี GPS จากผู้ให้บริการ</small>`;
   el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{addX(b.dataset.k);b.classList.toggle('on')});
-  el.querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>{const w=b.dataset.ab;BSEL[w]=i;$('b'+w).value=s.n;$('bsr').scrollIntoView({behavior:'smooth',block:'center'});if(BSEL.A!=null&&BSEL.B!=null)busSearch()});
+  el.querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>{const w=b.dataset.ab;BSEL[w]=i;$('b'+w).value=s.n||sn(i);$('bsr').scrollIntoView({behavior:'smooth',block:'center'});if(BSEL.A!=null&&BSEL.B!=null)busSearch()});
   new mapboxgl.Popup({closeButton:true,offset:12,maxWidth:'320px'}).setLngLat([s.lng,s.lat]).setDOMContent(el).addTo(map)}
 
 // ---- ค้นหาป้ายต่อป้าย: สายตรง + ต่อรถ 1 ครั้ง ----
 const MIN_PER_STOP=1.6,XFER_MIN=8,WALK_MPM=75;
 function endSet(w){const v=$('b'+w).value.trim();let base=[];
-  if(BSEL[w]!=null&&BS.S[BSEL[w]].n===v)base=stopGroup(BSEL[w]);else base=BS.S.filter(s=>s.n===v).map(s=>s.i);
+  if(BSEL[w]!=null&&(BS.S[BSEL[w]].n===v||sn(BSEL[w])===v))base=stopGroup(BSEL[w]);else base=BS.S.filter(s=>s.n===v).map(s=>s.i);
   const M=new Map();base.forEach(i=>{const s=BS.S[i];BS.near(s.lat,s.lng,250).forEach(([j,d])=>{if(!M.has(j)||M.get(j)>d)M.set(j,d)})});return{M,base}}
 function planBus(A,B){
   const RD=[];XCAT.list.forEach(g=>(g.q||[]).forEach((q,d)=>{const nb=new Array(q.length+1).fill(-1);for(let k=q.length-1;k>=0;k--)nb[k]=B.has(q[k])?k:nb[k+1];RD.push({g,d,q,nb})}));
@@ -848,7 +848,7 @@ async function busSearch(){
   if(!A.base.length||!B.base.length){R.innerHTML='<p class="hint">ไม่พบชื่อป้าย ลองเลือกจากรายการ หรือแตะป้ายบนแผนที่แล้วกด "ไปจากป้ายนี้" / "ไปป้ายนี้"</p>';return}
   const L=planBus(A.M,B.M);
   if(!L.length){R.innerHTML='<p class="hint">ไม่พบสายตรงหรือต่อรถ 1 ครั้งระหว่างสองป้ายนี้</p>';return}
-  const nm=(rd,k)=>BS.S[rd.q[k]].n;
+  const nm=(rd,k)=>sn(rd.q[k]);
   R.innerHTML=`<p class="hint">พบ ${L.length} วิธี (เวลาประมาณ ไม่รวมรถติดและเวลารอรถ)</p>`+L.map((o,i)=>`<div class="bo"><div class="boh"><b>≈ ${Math.round(o.t)} นาที</b><span>${o.x?'ต่อรถ 1 ครั้ง':'สายตรง'}</span></div>`+
     o.legs.map((l,j)=>(l.walk>20?`<div class="bow">เดิน ${Math.round(l.walk)} ม. ไปป้าย${esc(nm(l.rd,l.a))}</div>`:'')+`<div class="bol"><span class="bref">${esc(l.rd.g.ref)}</span><div>ขึ้นที่ <b>${esc(nm(l.rd,l.a))}</b><br>ลงที่ <b>${esc(nm(l.rd,l.b))}</b> <small>(${l.b-l.a} ป้าย · ${esc(dirName(l.rd.g,l.rd.d))})</small></div></div>`).join('')+
     `<button class="clear" data-o="${i}">ดูบนแผนที่</button></div>`).join('');
@@ -876,7 +876,7 @@ function buildJN(){
   LINES.forEach(L=>{const sp=SPL[L.id];
     const ids=L.st.map((s,i)=>{const key=L.id+'|'+s;if(!RN.has(key)){const p=sp.pts[sp.idx[i]];RN.set(key,add(p.lat,p.lng,s,'rail',{L}))}return RN.get(key)});
     const si=L.st.map((_,i)=>i);P.push({mode:'rail',L,d:1,stops:ids,si},{mode:'rail',L,d:-1,stops:[...ids].reverse(),si:[...si].reverse()})});
-  if(BS){const BN=BS.S.map(s=>s.R.length?add(s.lat,s.lng,s.n,'stop',{sid:s.i}):-1);
+  if(BS){const BN=BS.S.map(s=>s.R.length?add(s.lat,s.lng,s.n||'ป้ายรถเมล์ไม่มีชื่อ','stop',{sid:s.i}):-1);
     XCAT.list.forEach(g=>(g.q||[]).forEach((q,d)=>{const st=q.map(sid=>BN[sid]).filter(x=>x>=0);if(st.length>1)P.push({mode:g.mode,g,d,stops:st})}))}
   const byNode=N.map(()=>[]);P.forEach((p,pi)=>p.stops.forEach((n,i)=>byNode[n].push([pi,i])));
   const near=(lat,lng,R)=>{const a0=Math.floor(lat/C),b0=Math.floor(lng/C),r=Math.ceil(R/111320/C),o=[];
@@ -925,7 +925,7 @@ function rebuild(J,par,tau,k,n,lastWalk,t){
 function resolvePlace(v){v=(v||'').trim();if(!v)return null;
   if(v==='ตำแหน่งปัจจุบัน'&&ME)return{lat:ME.lat,lng:ME.lng,label:'ตำแหน่งปัจจุบัน'};
   if(LL[v])return{lat:LL[v].lat,lng:LL[v].lng,label:v};
-  if(BS){const s=BS.S.find(s=>s.n===v&&s.R.length);if(s)return{lat:s.lat,lng:s.lng,label:v}}
+  if(BS){const s=BS.S.find(s=>s.n&&s.n===v&&s.R.length)||BS.S.find(s=>s.n&&s.n===v);if(s)return{lat:s.lat,lng:s.lng,label:v}}
   return null}
 async function jplan(A,B){
   if(XM.some(k=>MODES[k]))await loadStops().catch(()=>null);
