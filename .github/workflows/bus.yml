@@ -9,7 +9,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,10 +29,11 @@ jobs:
           FAKE = os.environ.get('OVP_FAKE')  # ใช้ทดสอบโดยไม่ต่อเน็ต
 
 
-          def q(query):
+          def q(query, fatal=True, rounds=4):
               if FAKE:
-                  return json.load(open(os.path.join(FAKE, 'tags.json' if 'out tags' in query else 'geom.json')))
-              for attempt in range(4):
+                  f = 'allstops.json' if 'area' in query else 'tags.json' if 'out tags' in query else 'geom.json'
+                  return json.load(open(os.path.join(FAKE, f))) if os.path.exists(os.path.join(FAKE, f)) else {'elements': []}
+              for attempt in range(rounds):
                   for u in EPS:
                       try:
                           req = urllib.request.Request(u, data=urllib.parse.urlencode({'data': query}).encode(),
@@ -45,6 +46,8 @@ jobs:
                       except Exception as e:
                           print('ลองใหม่', u, e, flush=True)
                           time.sleep(15)
+              if not fatal:
+                  return None
               sys.exit('ดึงข้อมูลจาก Overpass ไม่สำเร็จ')
 
 
@@ -109,13 +112,66 @@ jobs:
                   for dy in (-1, 0, 1):
                       for i in GRID.get((cx + dx, cy + dy), []):
                           s = STOPS[i]
-                          if norm(s[2]) == k and dist(s, (lat, lng)) < 35:
+                          if norm(s[2]) == k and dist(s, (lat, lng)) < (35 if k else 12):
                               return i
               STOPS.append([round(lat, 5), round(lng, 5), name]); GRID.setdefault((cx, cy), []).append(len(STOPS) - 1)
               return len(STOPS) - 1
 
 
+          def stop_name(t):
+              return t.get('name:th') or t.get('name') or t.get('name:en') or ''
+
+
+          def chain_tol(lines, tol=25):
+              """ต่อชิ้นเส้นทางที่ปลายห่างกันไม่เกิน tol ม. ไม่สนลำดับ/ทิศ"""
+              P = [list(l) for l in lines if len(l) > 1]
+              merged = True
+              while merged:
+                  merged = False
+                  for i in range(len(P)):
+                      for j in range(len(P)):
+                          if i == j: continue
+                          A, B = P[i], P[j]
+                          if dist(A[-1], B[0]) < tol: P[i] = A + B[1:]
+                          elif dist(A[-1], B[-1]) < tol: P[i] = A + B[::-1][1:]
+                          elif dist(A[0], B[0]) < tol: P[i] = B[::-1] + A[1:]
+                          else: continue
+                          del P[j]; merged = True; break
+                      if merged: break
+              return P
+
+
+          def stops_along(line, maxd=30):
+              """ป้ายทั้งหมดที่อยู่ห่างแนวเส้นทางไม่เกิน maxd ม. เรียงตามระยะทางบนเส้น"""
+              best, acc = {}, 0.0
+              for a, b in zip(line, line[1:]):
+                  seg = dist(a, b)
+                  if seg <= 0: continue
+                  k = math.cos(math.radians(a[0])); bx, by = (b[1] - a[1]) * 111320 * k, (b[0] - a[0]) * 111320
+                  c0, c1 = sorted((int(a[0] / .0005), int(b[0] / .0005))); d0, d1 = sorted((int(a[1] / .0005), int(b[1] / .0005)))
+                  for cx in range(c0 - 1, c1 + 2):
+                      for cy in range(d0 - 1, d1 + 2):
+                          for i in GRID.get((cx, cy), []):
+                              s = STOPS[i]; px, py = (s[1] - a[1]) * 111320 * k, (s[0] - a[0]) * 111320
+                              t = max(0, min(1, (px * bx + py * by) / (seg * seg))); d = math.hypot(px - t * bx, py - t * by)
+                              if d <= maxd and (i not in best or d < best[i][1]): best[i] = (acc + t * seg, d)
+                  acc += seg
+              seq = [i for i, _ in sorted(best.items(), key=lambda x: x[1][0])]
+              return seq
+
+
           def main():
+              # ป้ายรถเมล์ทุกป้ายในประเทศไทยที่มีใน OpenStreetMap (รวมป้ายที่ไม่ได้ผูกกับสาย)
+              sel = '(node["highway"="bus_stop"]{a};node["public_transport"="platform"]["bus"="yes"]{a};node["amenity"="bus_station"]{a};);out;'
+              j = q('[out:json][timeout:600];area["ISO3166-1"="TH"][admin_level=2]->.a;' + sel.format(a='(area.a)'), fatal=False, rounds=2)
+              if j is None:
+                  print('ดึงป้ายทั้งประเทศไม่สำเร็จ ใช้เฉพาะกรุงเทพฯ และปริมณฑล', flush=True)
+                  j = q('[out:json][timeout:300];' + sel.format(a='(' + BB + ')'), fatal=False, rounds=2) or {'elements': []}
+              allst = j['elements']
+              for e in allst:
+                  if e.get('type') == 'node' and 'lat' in e:
+                      stop_id(e['lat'], e['lon'], stop_name(e.get('tags') or {}))
+              print('ป้ายทั่วประเทศ', len(STOPS), flush=True)
               tags = q(f'[out:json][timeout:180];relation["route"~"^(bus|ferry|share_taxi|minibus)$"]({BB});out tags;')['elements']
               G = {}
               for e in tags:
@@ -148,14 +204,13 @@ jobs:
                               if m['ref'] not in D['ways']:
                                   D['ways'][m['ref']] = [(p['lat'], p['lon']) for p in m['geometry'] if p]
                           elif m['type'] == 'node' and ('stop' in role or 'platform' in role) and 'lat' in m:
-                              t = names.get(m['ref'], {}); nm = t.get('name:th') or t.get('name') or ''
+                              t = names.get(m['ref'], {}); nm = stop_name(t)
                               p = (m['lat'], m['lon'])
                               if nm and not any(s[2] == nm and dist(s, p) < 40 for s in D['stops']):
                                   D['stops'].append((p[0], p[1], nm))
-                              if nm:
-                                  sid = stop_id(p[0], p[1], nm)
-                                  if not seq or seq[-1] != sid:
-                                      seq.append(sid)
+                              sid = stop_id(p[0], p[1], nm)
+                              if not seq or seq[-1] != sid:
+                                  seq.append(sid)
                       if len(seq) >= 2 and seq not in D['q']:
                           D['q'].append(seq)
                   print('ดึงแล้ว', min(b + 40, len(ids)), '/', len(ids), flush=True)
@@ -163,12 +218,23 @@ jobs:
               os.makedirs(os.path.join(OUT, 'r'), exist_ok=True)
               idx = []
               for n, g in enumerate(routes):
-                  D = data[n]; lines = [simplify(l) for l in chain([w for w in D['ways'].values() if len(w) > 1])]
+                  D = data[n]; lines = [simplify(l) for l in chain_tol([w for w in D['ways'].values() if len(w) > 1])]
                   lines = [l for l in lines if len(l) > 1]
+                  # ลำดับป้ายจากแนวเส้นทางจริง: ใช้เมื่อได้ป้ายมากกว่าลำดับที่ระบุไว้ใน relation
+                  inf = [sq for sq in (stops_along(l) for l in lines) if len(sq) >= 2]
+                  n_inf, n_rel = sum(len(x) for x in inf), max([len(x) for x in D['q']] or [0])
+                  qi = 0
+                  if inf and n_inf > n_rel:
+                      D['q'] = [x for sq in inf for x in (sq, sq[::-1])]; qi = 1
+                      have = {(round(a, 4), round(b, 4)) for a, b, _ in D['stops']}
+                      for sq in inf:
+                          for i in sq:
+                              a, b, nm = STOPS[i]
+                              if (round(a, 4), round(b, 4)) not in have: D['stops'].append((a, b, nm)); have.add((round(a, 4), round(b, 4)))
                   json.dump({'l': [enc(l) for l in lines], 's': [[round(a, 5), round(b, 5), nm] for a, b, nm in D['stops']]},
                             open(os.path.join(OUT, 'r', f'{n}.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
                   idx.append({'n': n, 'k': g['k'], 'm': g['m'], 'ref': g['ref'], 'name': g['name'], 'from': g['from'], 'to': g['to'], 'op': g['op'],
-                              'w': len(lines), 'q': D['q']})
+                              'w': len(lines), 'q': D['q'], 'qi': qi})
               json.dump({'t': time.strftime('%Y-%m-%d'), 'src': 'OpenStreetMap contributors (ODbL)', 'list': idx},
                         open(os.path.join(OUT, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
               json.dump({'s': STOPS}, open(os.path.join(OUT, 'stops.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
