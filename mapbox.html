@@ -22,6 +22,7 @@ aside{overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px;bac
 .card{background:#fff;border:1px solid #e2e3dd;border-radius:14px;padding:14px}
 h1{font-size:20px;margin:0}h2{font-size:18px;margin:0 0 6px}
 .clock{color:#5f6670;font-size:13px}
+.rl{border:1px solid #e2e3dd;background:#fff;border-radius:8px;font:inherit;font-size:12px;padding:1px 8px;cursor:pointer}
 form{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;margin-top:10px}
 form input{min-height:44px;border:1px solid #e2e3dd;border-radius:10px;padding:0 12px;font:inherit;font-size:16px}
 .swap{grid-row:1/3;grid-column:2;border:1px solid #e2e3dd;border-radius:10px;background:#f4f4f0;font-size:18px;cursor:pointer}
@@ -175,15 +176,15 @@ function trainsNow(t,cb){
 // ผลลัพธ์เก็บไว้ในเครื่อง (localStorage) 30 วัน เปิดครั้งต่อไปจะเร็วขึ้น
 const OVP=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 const BB='(13.45,100.2,14.1,100.95)';
-const OQ='[out:json][timeout:120];(way["railway"~"^(rail|subway|light_rail|monorail)$"][!"service"]'+BB+';node["railway"~"^(station|halt)$"]'+BB+';);out geom;';
-const TKEY='bkk-tracks-v2',TAGE=30*864e5;
+const OQ='[out:json][timeout:180][maxsize:536870912];(way["railway"~"^(rail|subway|light_rail|monorail)$"][!"service"]'+BB+';node["railway"~"^(station|halt)$"]'+BB+';);out geom;';
+const TKEY='bkk-tracks-v4',TAGE=30*864e5;
 const dM=(a,b)=>Math.hypot((b.lat-a.lat)*111320,(b.lng-a.lng)*111320*Math.cos(a.lat*Math.PI/180));
 const norm=s=>String(s||'').replace(/^สถานี/,'').replace(/[\s.\-–()ฯ]/g,'').toLowerCase();
 
 async function fetchOSM(){
   for(const u of OVP){try{
     const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(OQ),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
-    if(r.ok){const j=await r.json();if(j.elements&&j.elements.length)return j}}catch(e){}}
+    if(r.ok){const j=await r.json();if(j.elements&&j.elements.length>50&&!/error|timed out|out of memory/i.test(j.remark||''))return j}}catch(e){}}
   throw new Error('overpass');
 }
 
@@ -222,19 +223,21 @@ function buildTracks(osm){
       stn.forEach(o=>{if(!o.n.some(n=>exact?n===k:(k.length>3&&n.length>3&&(n.startsWith(k)||k.startsWith(n)))))return;const d=dM(LL[s],o);if(d<bd){bd=d;b=o}});
       if(b){P[s]={lat:b.lat,lng:b.lng};break}}});
   // --- ทีละสาย ทีละช่วงสถานี ---
-  const res={lines:{},ok:0,tot:0,named:Object.keys(P).length};
+  const res={lines:{},ok:0,tot:0,bad:[],named:Object.keys(P).length,nodes:lat.length};
   LINES.forEach(L=>{const pts=[],idx=[],old=SPL[L.id];let prevEnd=-1;
     const Q=L.st.map(s=>P[s]||LL[s]);
     const add=(p,force)=>{const l=pts[pts.length-1];if(!force&&l&&dM(l,p)<6)return;pts.push(p)};
     for(let i=0;i<L.st.length-1;i++){res.tot++;
       const a=Q[i],b=Q[i+1],ra=P[L.st[i]]?350:700,rb=P[L.st[i+1]]?350:700,straight=dM(a,b);
-      const S=new Map(near(a,ra,80).map(([n,d])=>[n,d*2]));if(prevEnd>=0)S.set(prevEnd,0);
-      const T=new Map(near(b,rb,80).map(([n,d])=>[n,d*2]));
+      const S=new Map(near(a,ra,80).map(([n,d])=>[n,d*4+40]));if(prevEnd>=0)S.set(prevEnd,0);
+      const T=new Map(near(b,rb,80).map(([n,d])=>[n,d*3]));
       let seg=null,ids=null;
       if(S.size&&T.size){ids=path(S,T,straight*2.2+1500);
         if(ids){let len=0;for(let k=1;k<ids.length;k++)len+=dM(LLn(ids[k-1]),LLn(ids[k]));if(len<=straight*1.9+700&&ids.length>1)seg=ids.map(LLn);else ids=null}}
+      if(!seg){const S2=new Map(near(a,600,150).map(([n,d])=>[n,d*2])),T2=new Map(near(b,600,150).map(([n,d])=>[n,d*2]));
+        if(S2.size&&T2.size){const p2=path(S2,T2,straight*3+2500);if(p2&&p2.length>1){let len=0;for(let k=1;k<p2.length;k++)len+=dM(LLn(p2[k-1]),LLn(p2[k]));if(len<=straight*2.1+900){ids=p2;seg=p2.map(LLn)}}}}
       if(seg){res.ok++;prevEnd=ids[ids.length-1]}
-      else{prevEnd=-1;seg=old.pts.slice(old.idx[i],old.idx[i+1]+1)}
+      else{res.bad.push(L.st[i]+'–'+L.st[i+1]);prevEnd=-1;seg=old.pts.slice(old.idx[i],old.idx[i+1]+1)}
       idx[i]=pts.length;add(seg[0],true);
       for(let k=1;k<seg.length-1;k++)add(seg[k]);
       if(i===L.st.length-2){idx[i+1]=pts.length;add(seg[seg.length-1],true)}
@@ -244,9 +247,17 @@ function buildTracks(osm){
   return res;
 }
 
+function smoothPts(P,R){const n=P.length,c=[0];for(let i=1;i<n;i++)c.push(c[i-1]+dM(P[i-1],P[i]));
+  const out=[];let a=0,b=0;
+  for(let i=0;i<n;i++){if(i===0||i===n-1){out.push({...P[i]});continue}
+    const r=Math.min(R,c[i],c[n-1]-c[i]);while(c[a]<c[i]-r)a++;while(b<n-1&&c[b+1]<=c[i]+r)b++;
+    let la=0,ln=0,w=0;for(let k=Math.max(a,0);k<=b;k++){const q=1-Math.abs(c[k]-c[i])/(r+1);la+=P[k].lat*q;ln+=P[k].lng*q;w+=q}
+    out.push({lat:la/w,lng:ln/w})}
+  return out}
 function applyTracks(T){
   LINES.forEach(L=>{const r=T.lines[L.id];if(!r||r.i.length!==L.st.length)return;
-    const pts=[];for(let k=0;k<r.p.length;k+=2)pts.push({lat:r.p[k],lng:r.p[k+1]});
+    const raw=[];for(let k=0;k<r.p.length;k+=2)raw.push({lat:r.p[k],lng:r.p[k+1]});
+    const pts=smoothPts(raw,35);
     const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dM(pts[i-1],pts[i]));
     SPL[L.id]={pts,idx:r.i,cum}});
   const done=new Set();LINES.forEach(L=>L.st.forEach((s,i)=>{if(done.has(s))return;done.add(s);const p=SPL[L.id].pts[SPL[L.id].idx[i]];LL[s]={lat:p.lat,lng:p.lng}}));
@@ -254,12 +265,14 @@ function applyTracks(T){
 
 async function loadTracks(onDone){
   const msg=t=>{const e=document.getElementById('trk');if(e)e.textContent=t};
-  try{const c=JSON.parse(localStorage.getItem(TKEY)||'null');if(c&&Date.now()-c.t<TAGE){applyTracks(c);onDone();msg('แนวรางจาก OpenStreetMap');return}}catch(e){}
+  const report=T=>{msg(`แนวรางจาก OpenStreetMap: ตรง ${T.ok}/${T.tot} ช่วง`+(T.bad.length?` · ยังไม่ตรง: ${T.bad.slice(0,6).join(', ')}${T.bad.length>6?' …':''}`:''));
+    const e=document.getElementById('trk');if(e){const b=document.createElement('button');b.textContent='โหลดรางใหม่';b.className='rl';b.onclick=()=>{try{localStorage.removeItem(TKEY)}catch(x){}location.reload()};e.append(' ',b)}};
+  try{const c=JSON.parse(localStorage.getItem(TKEY)||'null');if(c&&Date.now()-c.t<TAGE){applyTracks(c);onDone();report(c);return}}catch(e){}
   msg('กำลังโหลดแนวรางจริงจาก OpenStreetMap… (ครั้งแรกอาจใช้ 10–30 วินาที)');
   try{const osm=await fetchOSM();const T=buildTracks(osm);T.t=Date.now();
     applyTracks(T);onDone();
     try{localStorage.setItem(TKEY,JSON.stringify(T))}catch(e){}
-    msg(`แนวรางจาก OpenStreetMap (ตรง ${T.ok}/${T.tot} ช่วง)`)}
+    report(T)}
   catch(e){msg('โหลดแนวรางจริงไม่สำเร็จ ใช้เส้นโดยประมาณแทน')}
 }
 
@@ -272,7 +285,7 @@ const M2D=(lat,m)=>[m/(111320*Math.cos(lat*Math.PI/180)),m/111320]; // เมต
 function rect(lat,lng,len,wid,ux,uy){const [kx,ky]=M2D(lat,1),px=-uy,py=ux,c=[];
   [[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].forEach(([a,b])=>{const dx=ux*a*len/2+px*b*wid/2,dy=uy*a*len/2+py*b*wid/2;c.push([lng+dx*kx,lat+dy*ky])});return c}
 // ทิศทางที่จุด s บนเส้น (เป็นเมตร ตะวันออก/เหนือ)
-function dirAt(sp,s){const a=atLL(sp,s-3),b=atLL(sp,s+3),dx=(b.lng-a.lng)*111320*Math.cos(a.lat*Math.PI/180),dy=(b.lat-a.lat)*111320,l=Math.hypot(dx,dy)||1;return[dx/l,dy/l]}
+function dirAt(sp,s,w=12){const a=atLL(sp,s-w),b=atLL(sp,s+w),dx=(b.lng-a.lng)*111320*Math.cos(a.lat*Math.PI/180),dy=(b.lat-a.lat)*111320,l=Math.hypot(dx,dy)||1;return[dx/l,dy/l]}
 const FC=f=>({type:'FeatureCollection',features:f});
 function staticData(){
   const lines=[],deck=[],pillars=[],plats=[];
@@ -281,7 +294,7 @@ function staticData(){
     // ทางยกระดับ: ทีละช่วง 25 ม. กว้าง 10 ม.
     for(let s=0;s<tot;s+=25){const e=Math.min(tot,s+25),m=atLL(sp,(s+e)/2),[ux,uy]=dirAt(sp,(s+e)/2);deck.push({type:'Feature',properties:{color:L.c,id:L.id},geometry:{type:'Polygon',coordinates:[rect(m.lat,m.lng,e-s+.6,10,ux,uy)]}})}
     for(let s=20;s<tot;s+=40){const m=atLL(sp,s),[ux,uy]=dirAt(sp,s);pillars.push({type:'Feature',properties:{id:L.id},geometry:{type:'Polygon',coordinates:[rect(m.lat,m.lng,2.2,2.2,ux,uy)]}})}
-    L.st.forEach((x,i)=>{const s=sp.cum[sp.idx[i]],m=atLL(sp,s),[ux,uy]=dirAt(sp,s);
+    L.st.forEach((x,i)=>{const s=sp.cum[sp.idx[i]],m=atLL(sp,s),[ux,uy]=dirAt(sp,s,70);
       [-1,1].forEach(k=>{const [kx,ky]=M2D(m.lat,1),ox=-uy*k*9.6,oy=ux*k*9.6;plats.push({type:'Feature',properties:{color:L.c,id:L.id,part:'plat'},geometry:{type:'Polygon',coordinates:[rect(m.lat+oy*ky,m.lng+ox*kx,140,9,ux,uy)]}})});
       plats.push({type:'Feature',properties:{color:L.c,id:L.id,part:'roof'},geometry:{type:'Polygon',coordinates:[rect(m.lat,m.lng,130,22,ux,uy)]}})})});
   return{lines:FC(lines),deck:FC(deck),pillars:FC(pillars),plats:FC(plats)}}
