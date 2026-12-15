@@ -54,7 +54,7 @@ body[data-z=near] .tr span{display:block}
 <div class="app">
   <div id="map"></div>
   <aside>
-    <div class="card"><h1>แผนที่รถไฟฟ้ากรุงเทพฯ</h1><div class="clock">เวลา <b id="clk">--:--</b> · ตำแหน่งรถจำลองจากตารางเวลา ไม่ใช่ข้อมูลสด</div>
+    <div class="card"><h1>แผนที่รถไฟฟ้ากรุงเทพฯ</h1><div class="clock">เวลา <b id="clk">--:--</b> · ตำแหน่งรถจำลองจากตารางเวลา ไม่ใช่ข้อมูลสด</div><div class="clock" id="trk"></div>
       <form id="pf"><input id="fA" list="dl" placeholder="สถานีต้นทาง" autocomplete="off"><button type="button" class="swap" id="swap" aria-label="สลับ">⇅</button>
         <input id="fB" list="dl" placeholder="สถานีปลายทาง" autocomplete="off"><button class="go">หาเส้นทาง</button></form>
       <p id="err" hidden></p><datalist id="dl"></datalist></div>
@@ -170,6 +170,99 @@ function trainsNow(t,cb){
         const next=d>0?L.st[j+1]:L.st[n-2-j];cb({id:L.id+(d>0?'+':'-')+k,L,pos:atLL(sp,s),next,mins:Math.round((1-f)*L.hop),s,d,sp})}})});
 }
 
+// ===== แนวรางจริงจาก OpenStreetMap =====
+// ดึงรางทั้งหมดในกรุงเทพฯ + จุดสถานี จาก Overpass API แล้วหาทางวิ่งตามรางระหว่างสถานีที่ติดกัน
+// ผลลัพธ์เก็บไว้ในเครื่อง (localStorage) 30 วัน เปิดครั้งต่อไปจะเร็วขึ้น
+const OVP=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+const BB='(13.45,100.2,14.1,100.95)';
+const OQ='[out:json][timeout:120];(way["railway"~"^(rail|subway|light_rail|monorail)$"][!"service"]'+BB+';node["railway"~"^(station|halt)$"]'+BB+';);out geom;';
+const TKEY='bkk-tracks-v2',TAGE=30*864e5;
+const dM=(a,b)=>Math.hypot((b.lat-a.lat)*111320,(b.lng-a.lng)*111320*Math.cos(a.lat*Math.PI/180));
+const norm=s=>String(s||'').replace(/^สถานี/,'').replace(/[\s.\-–()ฯ]/g,'').toLowerCase();
+
+async function fetchOSM(){
+  for(const u of OVP){try{
+    const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(OQ),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+    if(r.ok){const j=await r.json();if(j.elements&&j.elements.length)return j}}catch(e){}}
+  throw new Error('overpass');
+}
+
+function buildTracks(osm){
+  // --- กราฟราง: จุดทุก ~30 ม. เชื่อมกันตามราง ---
+  const lat=[],lng=[],adj=[],K=new Map(),grid=new Map(),G=.004;
+  const nid=(a,o)=>{const k=Math.round(a*1e6)+','+Math.round(o*1e6);let i=K.get(k);
+    if(i===undefined){i=lat.length;K.set(k,i);lat.push(a);lng.push(o);adj.push([]);const g=Math.floor(a/G)+':'+Math.floor(o/G);let c=grid.get(g);if(!c)grid.set(g,c=[]);c.push(i)}return i};
+  const link=(p,i)=>{if(p===i)return;const w=dM({lat:lat[p],lng:lng[p]},{lat:lat[i],lng:lng[i]});adj[p].push(i,w);adj[i].push(p,w)};
+  const stn=[];
+  osm.elements.forEach(e=>{
+    if(e.type==='node'){if(e.tags)stn.push({lat:e.lat,lng:e.lon,n:[e.tags['name:th'],e.tags.name].map(norm).filter(Boolean)});return}
+    if(!e.geometry)return;let p=-1,pl=null;
+    e.geometry.forEach(g=>{if(!g)return;
+      if(pl){const n=Math.floor(dM(pl,{lat:g.lat,lng:g.lon})/30);for(let k=1;k<=n;k++){const f=k/(n+1),i=nid(pl.lat+(g.lat-pl.lat)*f,pl.lng+(g.lon-pl.lng)*f);link(p,i);p=i}}
+      const i=nid(g.lat,g.lon);if(p>=0)link(p,i);p=i;pl={lat:g.lat,lng:g.lon}})});
+  const LLn=i=>({lat:lat[i],lng:lng[i]});
+  const near=(q,R,max)=>{const out=[],a0=Math.floor(q.lat/G),o0=Math.floor(q.lng/G),r=Math.ceil(R/111320/G);
+    for(let a=a0-r;a<=a0+r;a++)for(let o=o0-r;o<=o0+r;o++){const c=grid.get(a+':'+o);if(c)for(const i of c){const d=dM(q,LLn(i));if(d<R)out.push([i,d])}}
+    return out.sort((x,y)=>x[1]-y[1]).slice(0,max)};
+  // --- Dijkstra หลายจุดเริ่ม/หลายจุดปลาย (เลือกรางที่ต่อถึงกันจริง) ---
+  function path(src,tgt,maxD){
+    const dist=new Map(),prev=new Map(),H=[];
+    const push=(d,i)=>{H.push([d,i]);let k=H.length-1;while(k){const p=(k-1)>>1;if(H[p][0]<=H[k][0])break;[H[p],H[k]]=[H[k],H[p]];k=p}};
+    const pop=()=>{const t=H[0],l=H.pop();if(H.length){H[0]=l;let k=0;for(;;){const a=2*k+1,b=a+1;let m=k;if(a<H.length&&H[a][0]<H[m][0])m=a;if(b<H.length&&H[b][0]<H[m][0])m=b;if(m===k)break;[H[m],H[k]]=[H[k],H[m]];k=m}}return t};
+    src.forEach((p,i)=>{dist.set(i,p);push(p,i)});
+    let best=Infinity,bi=-1;
+    while(H.length){const [d,u]=pop();if(d>dist.get(u))continue;if(d>=best||d>maxD)break;
+      if(tgt.has(u)){const v=d+tgt.get(u);if(v<best){best=v;bi=u}}
+      const A=adj[u];for(let k=0;k<A.length;k+=2){const v=A[k],nd=d+A[k+1],o=dist.get(v);if(o===undefined||nd<o){dist.set(v,nd);prev.set(v,u);push(nd,v)}}}
+    if(bi<0)return null;const out=[];let u=bi;while(u!==undefined){out.push(u);u=prev.get(u)}return out.reverse()}
+  // --- จับคู่ชื่อสถานีกับจุดสถานีใน OSM ---
+  const P={};
+  Object.keys(LL).forEach(s=>{const k=norm(s);
+    for(const exact of [true,false]){let b=null,bd=exact?2500:1500;
+      stn.forEach(o=>{if(!o.n.some(n=>exact?n===k:(k.length>3&&n.length>3&&(n.startsWith(k)||k.startsWith(n)))))return;const d=dM(LL[s],o);if(d<bd){bd=d;b=o}});
+      if(b){P[s]={lat:b.lat,lng:b.lng};break}}});
+  // --- ทีละสาย ทีละช่วงสถานี ---
+  const res={lines:{},ok:0,tot:0,named:Object.keys(P).length};
+  LINES.forEach(L=>{const pts=[],idx=[],old=SPL[L.id];let prevEnd=-1;
+    const Q=L.st.map(s=>P[s]||LL[s]);
+    const add=(p,force)=>{const l=pts[pts.length-1];if(!force&&l&&dM(l,p)<6)return;pts.push(p)};
+    for(let i=0;i<L.st.length-1;i++){res.tot++;
+      const a=Q[i],b=Q[i+1],ra=P[L.st[i]]?350:700,rb=P[L.st[i+1]]?350:700,straight=dM(a,b);
+      const S=new Map(near(a,ra,80).map(([n,d])=>[n,d*2]));if(prevEnd>=0)S.set(prevEnd,0);
+      const T=new Map(near(b,rb,80).map(([n,d])=>[n,d*2]));
+      let seg=null,ids=null;
+      if(S.size&&T.size){ids=path(S,T,straight*2.2+1500);
+        if(ids){let len=0;for(let k=1;k<ids.length;k++)len+=dM(LLn(ids[k-1]),LLn(ids[k]));if(len<=straight*1.9+700&&ids.length>1)seg=ids.map(LLn);else ids=null}}
+      if(seg){res.ok++;prevEnd=ids[ids.length-1]}
+      else{prevEnd=-1;seg=old.pts.slice(old.idx[i],old.idx[i+1]+1)}
+      idx[i]=pts.length;add(seg[0],true);
+      for(let k=1;k<seg.length-1;k++)add(seg[k]);
+      if(i===L.st.length-2){idx[i+1]=pts.length;add(seg[seg.length-1],true)}
+      else add(seg[seg.length-1])}
+    const r6=v=>Math.round(v*1e6)/1e6;
+    res.lines[L.id]={p:pts.flatMap(p=>[r6(p.lat),r6(p.lng)]),i:idx}});
+  return res;
+}
+
+function applyTracks(T){
+  LINES.forEach(L=>{const r=T.lines[L.id];if(!r||r.i.length!==L.st.length)return;
+    const pts=[];for(let k=0;k<r.p.length;k+=2)pts.push({lat:r.p[k],lng:r.p[k+1]});
+    const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dM(pts[i-1],pts[i]));
+    SPL[L.id]={pts,idx:r.i,cum}});
+  const done=new Set();LINES.forEach(L=>L.st.forEach((s,i)=>{if(done.has(s))return;done.add(s);const p=SPL[L.id].pts[SPL[L.id].idx[i]];LL[s]={lat:p.lat,lng:p.lng}}));
+}
+
+async function loadTracks(onDone){
+  const msg=t=>{const e=document.getElementById('trk');if(e)e.textContent=t};
+  try{const c=JSON.parse(localStorage.getItem(TKEY)||'null');if(c&&Date.now()-c.t<TAGE){applyTracks(c);onDone();msg('แนวรางจาก OpenStreetMap');return}}catch(e){}
+  msg('กำลังโหลดแนวรางจริงจาก OpenStreetMap… (ครั้งแรกอาจใช้ 10–30 วินาที)');
+  try{const osm=await fetchOSM();const T=buildTracks(osm);T.t=Date.now();
+    applyTracks(T);onDone();
+    try{localStorage.setItem(TKEY,JSON.stringify(T))}catch(e){}
+    msg(`แนวรางจาก OpenStreetMap (ตรง ${T.ok}/${T.tot} ช่วง)`)}
+  catch(e){msg('โหลดแนวรางจริงไม่สำเร็จ ใช้เส้นโดยประมาณแทน')}
+}
+
 // ===== Mapbox =====
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -196,7 +289,7 @@ function staticData(){
 async function init(){
   if(!window.mapboxgl){$('err').textContent='โหลด Mapbox ไม่สำเร็จ ตรวจอินเทอร์เน็ต';$('err').hidden=false;return}
   mapboxgl.accessToken=CONFIG.TOKEN;
-  map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/standard',center:[100.5341,13.7456],zoom:13.2,pitch:55,bearing:-20,antialias:true});
+  map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/standard',center:[100.5341,13.7456],zoom:13.2,pitch:55,bearing:-20,antialias:true,customAttribution:'แนวราง © OpenStreetMap contributors'});
   map.addControl(new mapboxgl.NavigationControl({visualizePitch:true}),'top-right');
   map.on('style.load',()=>{
     const D=staticData(),src=(id,data)=>map.addSource(id,{type:'geojson',data});
@@ -213,6 +306,7 @@ async function init(){
     map.addLayer({id:'trains',type:'circle',source:'trains',maxzoom:14.5,paint:{'circle-color':['get','color'],'circle-radius':['interpolate',['linear'],['zoom'],10,3,14,6],'circle-stroke-color':'#fff','circle-stroke-width':1.5,'circle-opacity':['get','op'],'circle-stroke-opacity':['get','op']}});
     map.addLayer({id:'cars',type:'fill-extrusion',source:'cars',minzoom:14.5,paint:{'fill-extrusion-color':['get','color'],'fill-extrusion-height':['get','h'],'fill-extrusion-base':['get','b'],'fill-extrusion-opacity':.95}});
     stations();tick();setInterval(tick,1000);
+    loadTracks(()=>{const D=staticData();['lines','deck','pillars','plats'].forEach(k=>map.getSource(k).setData(D[k]));Object.keys(STM).forEach(n=>STM[n].m.setLngLat([LL[n].lng,LL[n].lat]));tick()});
   });
   map.on('zoom',labels);labels();
 }
