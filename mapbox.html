@@ -90,16 +90,35 @@ body[data-z=mid] .st:not(.x):not(.sel) span{display:none}body[data-z=mid] .st:no
 .tr span{display:none;margin-bottom:4px;order:-1;background:rgba(21,24,29,.88);color:#fff;font-size:11.5px;font-weight:600;border-radius:10px;padding:1px 8px;white-space:nowrap}
 body[data-z=near] .tr span{display:block}
 .tr.dim{opacity:.15}
+.tab{display:flex;flex-direction:column;gap:12px}.tab[hidden]{display:none}
+.tabs{position:sticky;top:-14px;z-index:5;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;background:#fff;border:1px solid #e2e3dd;border-radius:14px;padding:4px;margin:-2px 0 0}
+.tabs button{border:0;background:none;border-radius:10px;padding:6px 2px;font:inherit;font-size:18px;display:flex;flex-direction:column;align-items:center;color:#5f6670;cursor:pointer;min-height:48px}
+.tabs button span{font-size:11px;font-weight:600}.tabs button.on{background:#15181d;color:#fff}
+@media(max-width:860px){.tabs{position:fixed;left:0;right:0;bottom:0;top:auto;border-radius:0;border-width:1px 0 0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));margin:0}aside{padding-bottom:90px}}
+#toast{position:fixed;left:50%;transform:translateX(-50%);top:14px;z-index:50;max-width:min(92vw,520px);background:#15181d;color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 8px 24px #0004;font-weight:600}
+.acts button.pri{background:#15181d;color:#fff;border-color:#15181d}
+.lvh{font-size:12px;color:#5f6670;margin-bottom:6px}
+.lvc,.lvn{border-left:5px solid var(--c,#8a9099);background:#f7f7f4;border-radius:10px;padding:10px 12px;margin:10px 0;display:flex;flex-direction:column}
+.lvc b{font-size:17px}.lvc small,.lvn small{color:#5f6670}.lvn{--c:#c9cbc4}
+.steps li.dn{opacity:.45;text-decoration:line-through}.steps li.cu{font-weight:700}
+.pf{padding:8px 0;border-bottom:1px solid #eee}.pf>span{display:block;color:#5f6670;font-size:13px}
+.pfr{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eee}.pfr>span{flex:1;display:flex;flex-direction:column}.pfr small{color:#5f6670}
+.pfr button{border:1px solid #d8d9d3;background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.sosg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.sosg a{display:block;text-align:center;padding:12px 6px;border-radius:12px;background:#fde8e8;color:#991b1b;font-weight:700;text-decoration:none}
+.sw{display:flex;gap:8px;align-items:center;margin:6px 0}.hint.err{color:#b91c1c}
+.tab>.card>.go{width:100%;margin:8px 0}
 </style>
 </head>
 <body>
 <div class="app">
   <div id="map"></div>
   <aside>
+    <nav class="tabs"><button data-tab="home" class="on">🏠<span>Home</span></button><button data-tab="ride">🚕<span>Ride</span></button><button data-tab="tix">🎫<span>Tickets</span></button><button data-tab="live">📍<span>Live Trip</span></button><button data-tab="prof">👤<span>Profile</span></button></nav>
+    <section class="tab" id="t-home">
     <div class="card"><h1>แผนที่รถไฟฟ้ากรุงเทพฯ</h1><div class="clock">เวลา <b id="clk">--:--</b> · <span class="ds est">ESTIMATED</span> ตำแหน่งรถไฟฟ้าและรถเมล์ประมาณจากความถี่เดินรถ ไม่ใช่ GPS</div><div class="clock" id="trk"></div>
       <form id="pf"><input id="fA" list="dl" placeholder="ต้นทาง: สถานี ป้ายรถเมล์ หรือตำแหน่งปัจจุบัน" autocomplete="off"><button type="button" class="swap" id="swap" aria-label="สลับ">⇅</button>
         <input id="fB" list="dl" placeholder="ปลายทาง: สถานีหรือป้ายรถเมล์" autocomplete="off"><button type="button" class="loc" id="loc">📍 ใช้ตำแหน่งปัจจุบันเป็นต้นทาง</button><button class="go">หาเส้นทาง</button></form>
-      <p id="err" hidden></p><datalist id="dl"></datalist></div>
+      <p id="err" hidden></p><div id="quick"></div><datalist id="dl"></datalist></div>
     <div class="card"><div class="mt">อยากเดินทางด้วย</div>
       <div class="chips" id="mchips"><button data-m="rail" class="on">รถไฟฟ้า</button><button data-m="bus">รถเมล์</button><button data-m="boat">เรือ</button><button data-m="van">รถตู้</button><button data-m="song">สองแถว</button></div>
       <div class="dsl"><span class="ds live">LIVE</span> GPS จริง (ยังไม่มีแหล่งข้อมูล) · <span class="ds est">ESTIMATED</span> ประมาณการ · <span class="ds sch">SCHEDULED</span> ตามตาราง</div>
@@ -118,6 +137,20 @@ body[data-z=near] .tr span{display:block}
       </div></div>
     <div class="card" id="res" hidden></div>
     <div class="card" id="stn"><p class="hint">แตะสถานีบนแผนที่เพื่อดูเวลารถขบวนถัดไป</p></div>
+    </section>
+    <section class="tab" id="t-ride" hidden>
+      <div class="card"><h2>ประเมินค่าแท็กซี่มิเตอร์</h2><p class="hint">ใช้ต้นทางและปลายทางจากหน้า Home คิดตามอัตราค่าโดยสารแท็กซี่กรุงเทพฯ ที่ใช้ตั้งแต่ 13 ม.ค. 2566</p>
+        <button class="go" id="rdGo" type="button">คำนวณค่าแท็กซี่โดยประมาณ</button><div id="rdOut"></div></div>
+      <div class="card"><h2>เรียกรถ (Ride-hailing)</h2><p class="hint"><span class="ds none">ยังไม่เปิด</span> การเรียกแท็กซี่ วินมอเตอร์ไซค์ หรือรถจากแอป ต้องเชื่อมกับผู้ให้บริการที่ได้รับอนุญาตและมีระบบคนขับ จึงยังไม่มีปุ่มเรียกรถในเว็บนี้</p>
+        <p class="hint">วินมอเตอร์ไซค์: ค่าโดยสารประกาศแยกตามแต่ละวินและเขต ยังไม่มีข้อมูลกลางที่ยืนยันได้ จึงยังไม่คำนวณให้</p></div>
+    </section>
+    <section class="tab" id="t-tix" hidden>
+      <div class="card"><h2>ตั๋วและค่าโดยสาร</h2><p class="hint"><span class="ds none">ยังไม่เปิด</span> การซื้อตั๋ว QR และการชำระเงิน ต้องได้รับอนุญาตจากผู้ให้บริการและเชื่อมต่อ Payment Gateway จึงยังไม่มีในเว็บนี้ และไม่มีการเก็บข้อมูลบัตร</p>
+        <button class="go" id="tkGo" type="button">ดูค่าโดยสารโดยประมาณของเส้นทางที่วางแผนไว้</button><div id="tkOut"></div></div>
+    </section>
+    <section class="tab" id="t-live" hidden></section>
+    <section class="tab" id="t-prof" hidden></section>
+    <div id="toast" role="status" hidden></div>
   </aside>
 </div>
 <script>
@@ -659,6 +692,8 @@ function bindNear(s){const st=$('stn');
 
 // ----- ชั้นแผนที่ -----
 function addXLayers(){
+  map.addSource('jw',{type:'geojson',data:FC([])});
+  map.addLayer({id:'jw',type:'line',source:'jw',paint:{'line-color':'#4b5563','line-width':['interpolate',['linear'],['zoom'],12,2.5,17,5],'line-dasharray':[0.6,1.6]},layout:{'line-cap':'round','line-join':'round'}});
   map.addSource('xr',{type:'geojson',data:FC([])});map.addSource('xb',{type:'geojson',data:FC([])});map.addSource('xs',{type:'geojson',data:FC([])});
   const w=(a,b)=>['interpolate',['linear'],['zoom'],10,a,16,b];
   map.addLayer({id:'xr-case',type:'line',source:'xr',paint:{'line-color':'#fff','line-width':w(4,9),'line-offset':['get','o']},layout:{'line-cap':'round','line-join':'round'}},'line-casing');
@@ -887,9 +922,10 @@ const wmin=m=>m*WALK_DETOUR/WALK_SPEED;
 // เวลาเดินทาง/ค่าโดยสารของแต่ละรูปแบบ
 function patTime(p,t){if(p.mode==='rail')return{hop:p.L.hop,wait:hwS(p.L,t)/60/2};return{hop:JHOP[p.mode],wait:JWAIT[p.mode]}}
 function patFare(p,hops){if(p.mode==='rail'){const f=p.L.fare;return Math.min(f[1],f[0]+f[2]*Math.max(0,hops-1))}return busFare(p.g)}
+const patKey=p=>p.mode==='rail'?'rail:'+p.L.id+':'+p.d:'x:'+p.g.key+':'+p.d;
 function raptor(J,orig,dest,t,o){
   const K=4,N=J.N.length,INF=1e12,tau=[],par=[],best=new Float64Array(N).fill(INF);
-  const okP=J.P.map(p=>p.mode==='rail'?MODES.rail&&!o.noRail:MODES[p.mode]&&!o.noBus);
+  const okP=J.P.map(p=>(p.mode==='rail'?MODES.rail&&!o.noRail:MODES[p.mode]&&!o.noBus)&&!(o.ban&&o.ban.has(patKey(p))));
   tau[0]=new Float64Array(N).fill(INF);par[0]=new Array(N);let marked=new Set();
   orig.forEach(([n,m])=>{const c=wmin(m)*o.walkW;if(c<tau[0][n]){tau[0][n]=c;best[n]=c;par[0][n]={t:'start',m};marked.add(n)}});
   const res=[];let bestDest=INF;
@@ -924,16 +960,17 @@ function rebuild(J,par,tau,k,n,lastWalk,t){
   return{legs:legs.filter(l=>l.t==='ride'||l.m>15),time,fare,walk,wait,rides,eta:t+time*60,sig:legs.filter(l=>l.t==='ride').map(l=>(l.p.L?l.p.L.id:l.p.g.key)+':'+l.p.stops[l.bi]+'>'+l.p.stops[l.ai]).join('|')}}
 function resolvePlace(v){v=(v||'').trim();if(!v)return null;
   if(v==='ตำแหน่งปัจจุบัน'&&ME)return{lat:ME.lat,lng:ME.lng,label:'ตำแหน่งปัจจุบัน'};
+  const sp=savedPlace(v)||HPL[v];if(sp)return{lat:sp.lat,lng:sp.lng,label:v};
   if(LL[v])return{lat:LL[v].lat,lng:LL[v].lng,label:v};
   if(BS){const s=BS.S.find(s=>s.n&&s.n===v&&s.R.length)||BS.S.find(s=>s.n&&s.n===v);if(s)return{lat:s.lat,lng:s.lng,label:v}}
   return null}
-async function jplan(A,B){
+async function jplan(A,B,opt){const ban=opt&&opt.ban&&opt.ban.size?opt.ban:null;
   if(XM.some(k=>MODES[k]))await loadStops().catch(()=>null);
   if(!JN||JN.withBus!==!!BS)buildJN();const J=JN,t=now();
   const acc=(p)=>{let o=J.near(p.lat,p.lng,MAX_ACCESS);if(!o.length)o=J.near(p.lat,p.lng,MAX_ACCESS*2);return o};
   const O=acc(A),D=acc(B),all=[];
   const direct=dM(A,B);if(direct<2500)all.push({legs:[{t:'walk',m:direct,from:'orig',to:'dest',min:wmin(direct)}],time:wmin(direct),fare:0,walk:direct,wait:0,rides:0,eta:t+wmin(direct)*60,sig:'walk'});
-  if(O.length&&D.length)[{walkW:1,fareW:0},{walkW:3,fareW:0},{walkW:1,fareW:.5},{walkW:1,fareW:0,noBus:1},{walkW:1,fareW:0,noRail:1}].forEach(o=>raptor(J,O,D,t,o).forEach(j=>all.push(j)));
+  if(O.length&&D.length)[{walkW:1,fareW:0},{walkW:3,fareW:0},{walkW:1,fareW:.5},{walkW:1,fareW:0,noBus:1},{walkW:1,fareW:0,noRail:1}].forEach(o=>raptor(J,O,D,t,ban?{...o,ban}:o).forEach(j=>all.push(j)));
   const uniq=new Map();all.forEach(j=>{if(!uniq.has(j.sig)||uniq.get(j.sig).time>j.time)uniq.set(j.sig,j)});
   let L=[...uniq.values()].sort((a,b)=>a.time-b.time);
   const fastest=L.length?L[0].time:0;L=L.filter(j=>j.time<=fastest*2+15).slice(0,6);
@@ -954,10 +991,11 @@ function renderJ(R){JRES=R;const J=R.J;
     `<div class="meta"><span>ค่าโดยสาร ≈ ${Math.round(j.fare)} บาท</span><span>เดิน ${Math.round(j.walk)} ม.</span><span>${j.rides>1?'เปลี่ยนรถ '+(j.rides-1)+' ครั้ง':j.rides?'ไม่ต้องเปลี่ยนรถ':'เดินอย่างเดียว'}</span>${j.rides?`<span>รอรถรวม ≈ ${Math.round(j.wait)} นาที</span>`:''}</div><ol class="steps">`+
     j.legs.map(l=>l.t==='walk'?`<li style="--c:${JCOL.walk}">เดิน ${Math.round(l.m)} ม. <small>${esc(placeName(J,R,l.from))} → ${esc(placeName(J,R,l.to))} · ≈ ${Math.max(1,Math.round(l.min))} นาที</small></li>`
       :`<li style="--c:${legCol(l)}">${esc(legName(l))}<small>${esc(J.N[l.p.stops[l.bi]].name)} → ${esc(J.N[l.p.stops[l.ai]].name)} · ${l.ai-l.bi} ${l.p.mode==='rail'?'สถานี':'ป้าย'} · นั่ง ≈ ${Math.round(l.ride)} นาที · รอ ≈ ${Math.round(l.wait)} นาที${l.dep?' (ขบวนถัดไป '+hm(l.dep)+')':''} · ≈ ${Math.round(l.fare)} บาท</small></li>`).join('')+
-    `</ol><button class="clear" data-j="${i}">ดูบนแผนที่</button></div>`).join('')+'<button class="clear" id="jclr">ล้างเส้นทาง</button>';
+    `</ol><div class="acts"><button data-j="${i}">ดูบนแผนที่</button><button class="pri" data-lv="${i}">▶ เริ่มเดินทาง</button></div></div>`).join('')+'<button class="clear" id="jclr">ล้างเส้นทาง</button>';
   $('res').innerHTML=h;$('res').hidden=false;
   $('res').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>showJ(R.L[+b.dataset.j]));
-  $('jclr').onclick=()=>{route=null;$('res').hidden=true;dimLines(null);JMK.forEach(m=>m.remove());JMK=[]};
+  $('res').querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{JRES=R;showJ(R.L[+b.dataset.lv]);startLive(R.L[+b.dataset.lv])});
+  $('jclr').onclick=()=>{route=null;$('res').hidden=true;dimLines(null);JMK.forEach(m=>m.remove());JMK=[];if(map.getSource('jw'))map.getSource('jw').setData(FC([]))};
   if(R.L.length)showJ(R.L[0])}
 let JMK=[];
 async function showJ(j){const R=JRES,J=R.J;JMK.forEach(m=>m.remove());JMK=[];
@@ -967,7 +1005,7 @@ async function showJ(j){const R=JRES,J=R.J;JMK.forEach(m=>m.remove());JMK=[];
   const bb=new mapboxgl.LngLatBounds(),pin=(lat,lng,txt,c)=>{bb.extend([lng,lat]);const e=document.createElement('div');e.className='bpin';e.style.background=c||'#15181d';e.textContent=txt;JMK.push(new mapboxgl.Marker({element:e,anchor:'bottom'}).setLngLat([lng,lat]).addTo(map))};
   pin(R.A.lat,R.A.lng,'ต้นทาง');pin(R.B.lat,R.B.lng,'ปลายทาง');
   j.legs.forEach(l=>{if(l.t!=='ride')return;const a=J.N[l.p.stops[l.bi]],b=J.N[l.p.stops[l.ai]];pin(a.lat,a.lng,'ขึ้น '+(l.p.mode==='rail'?'':l.p.g.ref||''),legCol(l));pin(b.lat,b.lng,'ลง',legCol(l))});
-  map.fitBounds(bb,{padding:80,pitch:40,maxZoom:16})}
+  map.fitBounds(bb,{padding:80,pitch:40,maxZoom:16});drawWalks(R,j)}
 async function jgo(){
   const err=$('err');err.hidden=true;
   if(XM.some(k=>MODES[k]))await loadStops().catch(()=>null);
@@ -975,7 +1013,7 @@ async function jgo(){
   if(!A||!B){err.textContent='ไม่พบต้นทางหรือปลายทาง เลือกจากรายการ (สถานีหรือป้ายรถเมล์) หรือกด "ตำแหน่งปัจจุบัน"';err.hidden=false;return}
   if(dM(A,B)<50){err.textContent='ต้นทางกับปลายทางเป็นที่เดียวกัน';err.hidden=false;return}
   $('res').innerHTML='<p class="hint">กำลังคำนวณเส้นทาง…</p>';$('res').hidden=false;
-  try{renderJ(await jplan(A,B))}catch(e){console.error(e);$('res').innerHTML='<p class="hint">คำนวณเส้นทางไม่สำเร็จ ลองใหม่อีกครั้ง</p>'}}
+  try{renderJ(await jplan(A,B));addHist(A,B);renderQuick()}catch(e){console.error(e);$('res').innerHTML='<p class="hint">คำนวณเส้นทางไม่สำเร็จ ลองใหม่อีกครั้ง</p>'}}
 function locateMe(){const err=$('err');err.hidden=true;
   if(!navigator.geolocation){err.textContent='อุปกรณ์นี้ไม่รองรับการระบุตำแหน่ง';err.hidden=false;return}
   $('fA').value='กำลังหาตำแหน่ง…';
@@ -1021,6 +1059,154 @@ function go(){
 Object.keys(ST).sort((a,b)=>a.localeCompare(b,'th')).forEach(s=>{const o=document.createElement('option');o.value=s;$('dl').append(o)});
 $('pf').onsubmit=e=>{e.preventDefault();jgo()};$('loc').onclick=locateMe;
 $('swap').onclick=()=>{const a=$('fA').value;$('fA').value=$('fB').value;$('fB').value=a};
+// ===== แอปหลัก: แถบเมนู, Live Journey, เดินเท้าจริง, โปรไฟล์/ความปลอดภัย, Ride (ประเมินค่าแท็กซี่) =====
+const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+// ---------- แถบเมนู ----------
+function showTab(t){document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  document.querySelectorAll('aside .tab').forEach(s=>s.hidden=s.id!=='t-'+t);
+  if(t==='prof')renderProfile();if(t==='live')renderLive();document.querySelector('aside').scrollTop=0}
+// ---------- สถานที่บันทึก / ประวัติ ----------
+const places=()=>LS.get('bkk-places',{home:null,work:null,fav:[]});
+function savePlace(kind,p,name){const P=places();const v={lat:p.lat,lng:p.lng,label:name||p.label};
+  if(kind==='fav'){if(!P.fav.some(f=>f.label===v.label))P.fav.unshift(v);P.fav=P.fav.slice(0,20)}else P[kind]=v;LS.set('bkk-places',P);renderQuick();renderProfile()}
+function savedPlace(v){const P=places();if(v==='บ้าน'&&P.home)return{...P.home,label:'บ้าน'};if(v==='ที่ทำงาน'&&P.work)return{...P.work,label:'ที่ทำงาน'};const f=P.fav.find(f=>f.label===v);return f?{...f}:null}
+function addHist(A,B){const H=LS.get('bkk-hist',[]).filter(h=>!(h.A.label===A.label&&h.B.label===B.label));H.unshift({A,B,t:Date.now()});LS.set('bkk-hist',H.slice(0,20))}
+function renderQuick(){const q=$('quick');if(!q)return;const P=places(),H=LS.get('bkk-hist',[]);
+  const ch=[];if(P.home)ch.push(['บ้าน','🏠 บ้าน']);if(P.work)ch.push(['ที่ทำงาน','💼 ที่ทำงาน']);P.fav.slice(0,6).forEach(f=>ch.push([f.label,'⭐ '+f.label]));
+  q.innerHTML=(ch.length?`<div class="ft">สถานที่โปรด</div><div class="chips sm">${ch.map(([v,t])=>`<button type="button" data-q="${esc(v)}">${esc(t)}</button>`).join('')}</div>`:'')+
+    (H.length?`<div class="ft">การเดินทางล่าสุด</div><div class="chips sm">${H.slice(0,4).map((h,i)=>`<button type="button" data-h="${i}">${esc(h.A.label)} → ${esc(h.B.label)}</button>`).join('')}</div>`:'');
+  q.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('fB').value=b.dataset.q;if($('fA').value)jgo()});
+  q.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{const h=H[+b.dataset.h];HPL[h.A.label]=h.A;HPL[h.B.label]=h.B;$('fA').value=h.A.label;$('fB').value=h.B.label;jgo()});
+  const dl=$('dl');if(dl){dl.querySelectorAll('.sp').forEach(o=>o.remove());['บ้าน','ที่ทำงาน'].filter(v=>savedPlace(v)).concat(P.fav.map(f=>f.label)).forEach(v=>{const o=document.createElement('option');o.value=v;o.className='sp';dl.prepend(o)})}}
+const HPL={};
+// ---------- เส้นทางเดินเท้าจริง (Mapbox Directions) ----------
+const WALKC=new Map();
+async function walkPath(a,b){const k=[a.lng,a.lat,b.lng,b.lat].map(v=>v.toFixed(5)).join(',');if(WALKC.has(k))return WALKC.get(k);
+  let g=[[a.lng,a.lat],[b.lng,b.lat]],ok=false;
+  try{const r=await fetch(`https://api.mapbox.com/directions/v5/mapbox/walking/${a.lng},${a.lat};${b.lng},${b.lat}?geometries=geojson&overview=full&access_token=${CONFIG.TOKEN}`);
+    if(r.ok){const j=await r.json();if(j.routes&&j.routes[0]){g=j.routes[0].geometry.coordinates;ok=true}}}catch(e){}
+  const v={g,ok};WALKC.set(k,v);return v}
+async function drawWalks(R,j){if(!map||!map.getSource('jw'))return;const F=[];
+  for(const l of j.legs){if(l.t!=='walk'||l.m<60)continue;const a=legPt(R,l.from),b=legPt(R,l.to),w=await walkPath(a,b);l.geo=w.g;F.push({type:'Feature',properties:{ok:w.ok?1:0},geometry:{type:'LineString',coordinates:w.g}})}
+  map.getSource('jw').setData(FC(F))}
+const legPt=(R,x)=>x==='orig'?R.A:x==='dest'?R.B:R.J.N[x];
+// ---------- Live Journey ----------
+let LIVE=null;
+function legGeom(R,l){if(l.t==='walk')return l.geo||[[legPt(R,l.from).lng,legPt(R,l.from).lat],[legPt(R,l.to).lng,legPt(R,l.to).lat]];
+  if(l.p.mode==='rail'){const sp=SPL[l.p.L.id],a=sp.idx[l.p.si[l.bi]],b=sp.idx[l.p.si[l.ai]],pts=a<=b?sp.pts.slice(a,b+1):sp.pts.slice(b,a+1).reverse();return pts.map(p=>[p.lng,p.lat])}
+  return l.p.stops.slice(l.bi,l.ai+1).map(n=>[R.J.N[n].lng,R.J.N[n].lat])}
+const legEnd=(R,l)=>l.t==='walk'?legPt(R,l.to):R.J.N[l.p.stops[l.ai]];
+const legStart=(R,l)=>l.t==='walk'?legPt(R,l.from):R.J.N[l.p.stops[l.bi]];
+function distToLine(p,G){let b=1e9;for(let i=0;i<G.length-1;i++){const A={lng:G[i][0],lat:G[i][1]},B={lng:G[i+1][0],lat:G[i+1][1]},k=Math.cos(p.lat*Math.PI/180),
+  ax=(A.lng-p.lng)*111320*k,ay=(A.lat-p.lat)*111320,bx=(B.lng-p.lng)*111320*k,by=(B.lat-p.lat)*111320,dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/((dx*dx+dy*dy)||1)));b=Math.min(b,Math.hypot(ax+t*dx,ay+t*dy))}
+  return G.length===1?dM(p,{lng:G[0][0],lat:G[0][1]}):b}
+const lineLen=G=>{let s=0;for(let i=1;i<G.length;i++)s+=dM({lng:G[i-1][0],lat:G[i-1][1]},{lng:G[i][0],lat:G[i][1]});return s};
+let ACtx=null;function beep(){if(!LS.get('bkk-sound',true))return;try{ACtx=ACtx||new (window.AudioContext||window.webkitAudioContext)();const o=ACtx.createOscillator(),g=ACtx.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(ACtx.destination);o.start();o.stop(ACtx.currentTime+.35)}catch(e){}}
+function alertUser(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(alertUser.h);alertUser.h=setTimeout(()=>t.hidden=true,9000);beep();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+  try{if(document.hidden&&window.Notification&&Notification.permission==='granted')new Notification('Bkk-map',{body:msg})}catch(e){}
+  if(LIVE){LIVE.log.unshift({t:now(),msg});LIVE.log=LIVE.log.slice(0,8)}}
+async function startLive(j){
+  if(!navigator.geolocation){alertUser('อุปกรณ์นี้ไม่รองรับการระบุตำแหน่ง จึงเริ่ม Live Trip ไม่ได้');return}
+  stopLive(true);const R=JRES;LIVE={R,j,leg:0,off:0,done:false,pos:null,log:[],alerted:{},ban:new Set()};
+  await drawWalks(R,j);addHist(R.A,R.B);renderQuick();
+  try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}
+  try{if(navigator.wakeLock)LIVE.wake=await navigator.wakeLock.request('screen')}catch(e){}
+  LIVE.watch=navigator.geolocation.watchPosition(livePos,e=>{if(!LIVE)return;LIVE.err=e.code===1?'ไม่ได้รับอนุญาตให้ใช้ตำแหน่ง เปิดได้ที่การตั้งค่า > Safari > ตำแหน่ง':'ยังหาตำแหน่งไม่ได้ กำลังลองใหม่…';renderLive()},{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
+  showTab('live');alertUser('เริ่มเดินทาง: '+stepText(R,j.legs[0]))}
+function stopLive(silent){if(!LIVE)return;try{navigator.geolocation.clearWatch(LIVE.watch)}catch(e){}try{LIVE.wake&&LIVE.wake.release()}catch(e){}if(LIVE.mk)LIVE.mk.remove();LIVE=null;if(!silent)renderLive()}
+function stepText(R,l){if(!l)return'ถึงปลายทางแล้ว';const a=legStart(R,l),b=legEnd(R,l);
+  return l.t==='walk'?`เดินไป${l.to==='dest'?'ปลายทาง':''} ${b.name||b.label||''} (${Math.round(l.m)} ม.)`:`ขึ้น ${legName(l)} ที่ ${a.name} ลงที่ ${b.name}`}
+function livePos(p){const L=LIVE;if(!L)return;const pos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};L.pos=pos;L.err=null;L.last=Date.now();
+  if(map){if(!L.mk){const e=document.createElement('div');e.className='me';L.mk=new mapboxgl.Marker({element:e}).setLngLat([pos.lng,pos.lat]).addTo(map)}else L.mk.setLngLat([pos.lng,pos.lat])}
+  const R=L.R,legs=L.j.legs;let l=legs[L.leg];
+  // เลื่อนขั้นตอนเมื่อถึงปลายของขั้นตอนปัจจุบัน
+  while(l){const e=legEnd(R,l),d=dM(pos,e),near=l.t==='walk'?(l.to==='dest'?40:60):180;
+    if(l.t==='ride'&&d<600&&!L.alerted['n'+L.leg]){L.alerted['n'+L.leg]=1;alertUser(`ใกล้ถึง ${e.name} แล้ว เตรียมลงจาก ${legName(l)}`)}
+    if(d<=near){L.leg++;l=legs[L.leg];if(!l){L.done=true;alertUser('ถึงปลายทางแล้ว 🎉');setTimeout(()=>stopLive(),1500);break}
+      if(l.t==='ride')alertUser(`เปลี่ยนรถ: ขึ้น ${legName(l)} ที่ ${legStart(R,l).name}`);continue}
+    break}
+  // ออกนอกเส้นทาง → คำนวณใหม่
+  if(l&&!L.done){const off=distToLine(pos,legGeom(R,l))>(l.t==='walk'?250:700)&&(pos.acc||0)<200;L.off=off?L.off+1:0;if(L.off>=3&&!L.replanning)replanLive('ออกนอกเส้นทาง')}
+  renderLive()}
+async function replanLive(why,banCurrent){const L=LIVE;if(!L||!L.pos)return;L.replanning=true;
+  if(banCurrent){const l=L.j.legs[L.leg];const nx=l&&l.t==='ride'?l:L.j.legs.slice(L.leg).find(x=>x.t==='ride');if(nx)L.ban.add(patKey(nx.p))}
+  try{const R=await jplan({lat:L.pos.lat,lng:L.pos.lng,label:'ตำแหน่งปัจจุบัน'},L.R.B,{ban:L.ban});
+    if(R.L.length){JRES=R;L.R=R;L.j=R.L[0];L.leg=0;L.off=0;L.alerted={};await drawWalks(R,L.j);if(map)showJ(L.j);alertUser(`${why}: คำนวณเส้นทางใหม่แล้ว · ${stepText(R,L.j.legs[0])}`)}
+    else alertUser(`${why}: หาเส้นทางใหม่ไม่ได้ด้วยโหมดที่เลือก`)}catch(e){alertUser('คำนวณเส้นทางใหม่ไม่สำเร็จ')}
+  L.replanning=false;renderLive()}
+function remain(L){const R=L.R,legs=L.j.legs;let dist=0,min=0;
+  legs.forEach((l,i)=>{if(i<L.leg)return;const G=legGeom(R,l),len=lineLen(G);let f=1;
+    if(i===L.leg&&L.pos){const e=legEnd(R,l);const left=dM(L.pos,e);f=Math.min(1,left/Math.max(len,1));dist+=left}else dist+=len;
+    min+=l.t==='walk'?l.min*f:(i===L.leg&&L.pos&&f<1?l.ride*f:(l.wait+l.ride))});
+  return{dist,min}}
+function renderLive(){const box=$('t-live');if(!box||box.hidden)return;const L=LIVE;
+  if(!L){box.innerHTML=`<div class="card"><h2>Live Trip</h2><p class="hint">ยังไม่มีการเดินทางที่กำลังติดตาม วางแผนเส้นทางที่หน้า Home แล้วกด "เริ่มเดินทาง"</p><button class="clear" id="lvHome">ไปวางแผนเส้นทาง</button></div>`;$('lvHome').onclick=()=>showTab('home');return}
+  const R=L.R,legs=L.j.legs,cur=legs[L.leg],nx=legs.slice(L.leg+1).find(l=>l.t==='ride'),rm=remain(L),eta=now()+rm.min*60;
+  let h=`<div class="card"><div class="lvh"><span class="ds est">ESTIMATED</span> ติดตามด้วย GPS ของเครื่องคุณ · เวลารถเป็นค่าประมาณ</div>
+    <div class="sum"><b>${hm(eta)}</b><span>ถึงประมาณ · อีก ${mins(rm.min*60)} · ${rm.dist>=1000?(rm.dist/1000).toFixed(1)+' กม.':Math.round(rm.dist)+' ม.'}</span></div>
+    <div class="meta"><span>${esc(R.A.label)} → ${esc(R.B.label)}</span><span>ค่าโดยสารรวม ≈ ${Math.round(L.j.fare)} บาท</span></div>
+    ${L.err?`<p class="hint err">${esc(L.err)}</p>`:!L.pos?'<p class="hint">กำลังหาตำแหน่ง…</p>':`<p class="hint">ความแม่นยำ GPS ±${Math.round(L.pos.acc||0)} ม.</p>`}
+    <div class="lvc" style="--c:${cur?(cur.t==='walk'?JCOL.walk:legCol(cur)):'#16a34a'}"><small>ตอนนี้</small><b>${esc(stepText(R,cur))}</b>${cur&&L.pos?`<small>อีก ${Math.round(dM(L.pos,legEnd(R,cur)))} ม. ถึง${esc(legEnd(R,cur).name||legEnd(R,cur).label||'')}</small>`:''}</div>
+    ${nx?`<div class="lvn"><small>ยานพาหนะคันถัดไป</small><b>${esc(legName(nx))}</b><small>ขึ้นที่ ${esc(legStart(R,nx).name)} · รอประมาณ ${Math.round(nx.wait)} นาที${nx.dep?' · ขบวนถัดไป '+hm(nx.dep):''}</small></div>`:''}
+    <ol class="steps">${legs.map((l,i)=>`<li class="${i<L.leg?'dn':i===L.leg?'cu':''}" style="--c:${l.t==='walk'?JCOL.walk:legCol(l)}">${esc(stepText(R,l))}</li>`).join('')}</ol>
+    <div class="acts"><button id="lvBad">รถไม่มา / มีปัญหา</button><button id="lvShare">แชร์การเดินทาง</button></div>
+    <div class="acts"><button id="lvMap">ดูบนแผนที่</button><button id="lvStop">จบการเดินทาง</button></div>
+    ${L.log.length?`<div class="ft">การแจ้งเตือน</div>${L.log.map(x=>`<p class="hint">${hm(x.t)} · ${esc(x.msg)}</p>`).join('')}`:''}</div>`;
+  box.innerHTML=h;
+  $('lvBad').onclick=()=>replanLive('แจ้งรถไม่มา/มีปัญหา',true);$('lvStop').onclick=()=>stopLive();$('lvMap').onclick=()=>{showJ(L.j);if(L.pos)map.easeTo({center:[L.pos.lng,L.pos.lat],zoom:16})};
+  $('lvShare').onclick=()=>shareTrip()}
+async function shareTrip(){const L=LIVE;const p=L&&L.pos||ME;const rm=L?remain(L):null;
+  const text=L?`กำลังเดินทาง ${L.R.A.label} → ${L.R.B.label} ถึงประมาณ ${hm(now()+rm.min*60)}`+(p?`\nตำแหน่งตอนนี้: https://maps.google.com/?q=${p.lat.toFixed(6)},${p.lng.toFixed(6)}`:''):p?`ตำแหน่งของฉัน: https://maps.google.com/?q=${p.lat.toFixed(6)},${p.lng.toFixed(6)}`:'';
+  if(!text){alertUser('ยังไม่มีตำแหน่ง กด "ใช้ตำแหน่งปัจจุบัน" ก่อน');return}
+  try{if(navigator.share){await navigator.share({title:'Bkk-map',text});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text);alertUser('คัดลอกข้อความแชร์แล้ว นำไปวางในแชตได้เลย')}catch(e){alertUser(text)}}
+// ---------- โปรไฟล์ ----------
+function renderProfile(){const box=$('t-prof');if(!box||box.hidden)return;const P=places(),H=LS.get('bkk-hist',[]);
+  const pl=(k,t)=>`<div class="pf"><b>${t}</b><span>${P[k]?esc(P[k].label)+' · '+P[k].lat.toFixed(4)+', '+P[k].lng.toFixed(4):'ยังไม่ได้ตั้ง'}</span><div class="acts"><button data-set="${k}" data-src="me">ตั้งจากตำแหน่งปัจจุบัน</button><button data-set="${k}" data-src="B">ตั้งจากช่องปลายทาง</button></div></div>`;
+  box.innerHTML=`<div class="card"><h2>สถานที่ของฉัน</h2><p class="hint">เก็บไว้ในเครื่องนี้เท่านั้น ยังไม่มีระบบบัญชีผู้ใช้</p>${pl('home','🏠 บ้าน')}${pl('work','💼 ที่ทำงาน')}
+      <div class="ft">สถานที่โปรด</div>${P.fav.length?P.fav.map((f,i)=>`<div class="pfr"><span>⭐ ${esc(f.label)}</span><button data-go="${i}">ไปที่นี่</button><button data-del="${i}" aria-label="ลบ">✕</button></div>`).join(''):'<p class="hint">ยังไม่มี เพิ่มได้จากช่องปลายทาง</p>'}
+      <button class="clear" id="pfAdd">⭐ เพิ่มปลายทางตอนนี้เป็นสถานที่โปรด</button><p class="hint" id="pfMsg"></p></div>
+    <div class="card"><h2>ประวัติการเดินทาง</h2>${H.length?H.map((h,i)=>`<div class="pfr"><span>${esc(h.A.label)} → ${esc(h.B.label)}<small>${new Date(h.t).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})}</small></span><button data-again="${i}">เดินทางซ้ำ</button></div>`).join('')+'<button class="clear" id="hClr">ล้างประวัติ</button>':'<p class="hint">ยังไม่มีประวัติ จะบันทึกเมื่อกด "เริ่มเดินทาง"</p>'}</div>
+    <div class="card"><h2>การแจ้งเตือน</h2><label class="sw"><input type="checkbox" id="snd" ${LS.get('bkk-sound',true)?'checked':''}> เสียงเตือนเมื่อใกล้ถึงป้ายและเมื่อต้องเปลี่ยนรถ</label>
+      <button class="clear" id="ntf">${window.Notification?(Notification.permission==='granted'?'อนุญาตการแจ้งเตือนแล้ว':'อนุญาตการแจ้งเตือนของเบราว์เซอร์'):'เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน (ใช้เสียงและข้อความบนจอแทน)'}</button></div>
+    <div class="card sos"><h2>ความปลอดภัย</h2><p class="hint">กดเพื่อโทรออกทันที</p><div class="sosg">
+      <a href="tel:191">🚓 ตำรวจ 191</a><a href="tel:1669">🚑 เจ็บป่วยฉุกเฉิน 1669</a><a href="tel:199">🚒 ดับเพลิง 199</a><a href="tel:1155">ตำรวจท่องเที่ยว 1155</a><a href="tel:1584">ร้องเรียนรถสาธารณะ 1584</a></div>
+      <button class="clear" id="shr">📍 แชร์ตำแหน่ง / การเดินทางให้ครอบครัวหรือเพื่อน</button></div>
+    <div class="card"><h2>บัญชีและ Wallet</h2><p class="hint"><span class="ds none">ยังไม่เปิด</span> การสมัครสมาชิก การชำระเงิน Wallet และคะแนนสะสม ต้องมีเซิร์ฟเวอร์ ระบบยืนยันตัวตน และ Payment Gateway ที่ได้รับอนุญาต จึงยังไม่เปิดใช้งาน และไม่มีการเก็บข้อมูลบัตรใดๆ</p></div>`;
+  const msg=t=>{$('pfMsg').textContent=t};
+  box.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const k=b.dataset.set,name=k==='home'?'บ้าน':'ที่ทำงาน';
+    if(b.dataset.src==='B'){const p=resolvePlace($('fB').value);if(!p){msg('ช่องปลายทางยังว่างหรือไม่พบสถานที่');return}savePlace(k,p,p.label)}
+    else navigator.geolocation?navigator.geolocation.getCurrentPosition(q=>savePlace(k,{lat:q.coords.latitude,lng:q.coords.longitude},name),()=>msg('หาตำแหน่งไม่สำเร็จ')):msg('อุปกรณ์นี้ไม่รองรับการระบุตำแหน่ง')});
+  box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const P2=places();P2.fav.splice(+b.dataset.del,1);LS.set('bkk-places',P2);renderQuick();renderProfile()});
+  box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{$('fB').value=places().fav[+b.dataset.go].label;showTab('home');if($('fA').value)jgo()});
+  box.querySelectorAll('[data-again]').forEach(b=>b.onclick=()=>{const h=H[+b.dataset.again];HPL[h.A.label]=h.A;HPL[h.B.label]=h.B;$('fA').value=h.A.label;$('fB').value=h.B.label;showTab('home');jgo()});
+  $('pfAdd').onclick=()=>{const p=resolvePlace($('fB').value);if(!p){msg('ช่องปลายทางยังว่างหรือไม่พบสถานที่');return}savePlace('fav',p,p.label);msg('เพิ่มแล้ว')};
+  const hc=$('hClr');if(hc)hc.onclick=()=>{LS.set('bkk-hist',[]);renderQuick();renderProfile()};
+  $('snd').onchange=e=>LS.set('bkk-sound',e.target.checked);
+  $('ntf').onclick=()=>{try{window.Notification&&Notification.requestPermission().then(()=>renderProfile())}catch(e){}};
+  $('shr').onclick=()=>{if(!LIVE&&!ME&&navigator.geolocation)navigator.geolocation.getCurrentPosition(q=>{ME={lat:q.coords.latitude,lng:q.coords.longitude};shareTrip()},()=>alertUser('หาตำแหน่งไม่สำเร็จ'));else shareTrip()}}
+// ---------- Ride: ประเมินค่าแท็กซี่มิเตอร์ (ประกาศกระทรวงคมนาคม 2566) ----------
+
+function ticketFares(){const out=$('tkOut'),R=JRES;
+  if(!R||!R.L.length){out.innerHTML='<p class="hint">ยังไม่มีเส้นทาง วางแผนที่หน้า Home ก่อน แล้วกลับมาดูค่าโดยสารแยกตามช่วง</p>';return}
+  const j=LIVE&&LIVE.R===R?LIVE.j:R.L[0];
+  out.innerHTML=`<div class="meta"><span>${esc(R.A.label)} → ${esc(R.B.label)}</span></div>`+j.legs.filter(l=>l.t==='ride').map(l=>`<div class="pfr"><span style="border-left:4px solid ${legCol(l)};padding-left:8px">${esc(legName(l))}<small>${esc(legStart(R,l).name)} → ${esc(legEnd(R,l).name)}</small></span><b>≈ ${Math.round(l.fare)} ฿</b></div>`).join('')+
+    `<div class="sum"><b>≈ ${Math.round(j.fare)} บาท</b><span>รวมทั้งเส้นทาง</span></div><p class="hint"><span class="ds est">ESTIMATED</span> ราคาจริงขึ้นกับผู้ให้บริการ ประเภทบัตร และส่วนลด ตรวจสอบที่สถานีหรือกับผู้ให้บริการก่อนเดินทาง</p>`}
+function taxiFare(km,big){const T=[[10,6.5],[20,7],[40,8],[60,8.5],[80,9],[1e9,10.5]];let f=big?40:35,prev=1;if(km<=1)return f;
+  for(const [lim,r] of T){const seg=Math.min(km,lim)-prev;if(seg>0)f+=seg*r;prev=lim;if(km<=lim)break}return Math.round(f)}
+async function taxiEstimate(){const out=$('rdOut');const A=resolvePlace($('fA').value),B=resolvePlace($('fB').value);
+  if(!A||!B){out.innerHTML='<p class="hint">ใส่ต้นทางและปลายทางที่หน้า Home ก่อน (สถานี ป้ายรถเมล์ สถานที่โปรด หรือตำแหน่งปัจจุบัน)</p>';return}
+  out.innerHTML='<p class="hint">กำลังคำนวณระยะทางตามถนน…</p>';
+  try{const r=await fetch(`https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${A.lng},${A.lat};${B.lng},${B.lat}?overview=false&access_token=${CONFIG.TOKEN}`);
+    if(!r.ok)throw 0;const j=await r.json(),rt=j.routes&&j.routes[0];if(!rt)throw 0;const km=rt.distance/1000,min=rt.duration/60;
+    out.innerHTML=`<div class="sum"><b>≈ ${taxiFare(km,false)} บาท</b><span>แท็กซี่รถเล็ก · รถใหญ่ ≈ ${taxiFare(km,true)} บาท</span></div>
+      <div class="meta"><span>${esc(A.label)} → ${esc(B.label)}</span><span>ระยะทางตามถนน ${km.toFixed(1)} กม.</span><span>เวลาขับตามสภาพจราจรตอนนี้ ≈ ${Math.round(min)} นาที</span></div>
+      <p class="hint"><span class="ds est">ESTIMATED</span> คิดตามมิเตอร์จากระยะทาง ยังไม่รวมค่ารถติด (นาทีละ 3 บาทเมื่อวิ่งได้ไม่เกิน 6 กม./ชม.) ค่าทางด่วน และค่าบริการเรียกผ่านแอป</p>`}
+  catch(e){out.innerHTML='<p class="hint">คำนวณระยะทางไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่</p>'}}
+
+document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));window.showTab=showTab;
+$('rdGo').onclick=taxiEstimate;$('tkGo').onclick=ticketFares;renderQuick();
+setInterval(()=>{if(LIVE&&!$('t-live').hidden)renderLive()},5000);
 window.initMap=init;
 
 }
