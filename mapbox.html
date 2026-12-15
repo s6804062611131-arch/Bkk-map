@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แผนที่รถไฟฟ้ากรุงเทพฯ บน Mapbox</title>
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.css" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap">
+<script>
+/* ===================== ตั้งค่าตรงนี้ =====================
+   TOKEN : Access token จาก account.mapbox.com (ขึ้นต้นด้วย pk.)
+   ========================================================= */
+const CONFIG={TOKEN:'pk.eyJ1IjoidG5wdGVjaG5vbG9neSIsImEiOiJjbXhvbTV5Z3kwMjZiMnhzY2k5enFoNXc1In0.XcefbkIIS1F594XOWcZ0SA'};
+</script>
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:15px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;color:#15181d;background:#f4f4f0}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 360px;height:100vh}
+@media(max-width:860px){.app{grid-template-columns:1fr;grid-template-rows:62vh auto;height:auto}}
+#map{width:100%;height:100%;min-height:420px}
+aside{overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px;background:#f4f4f0}
+.card{background:#fff;border:1px solid #e2e3dd;border-radius:14px;padding:14px}
+h1{font-size:20px;margin:0}h2{font-size:18px;margin:0 0 6px}
+.clock{color:#5f6670;font-size:13px}
+form{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;margin-top:10px}
+form input{min-height:44px;border:1px solid #e2e3dd;border-radius:10px;padding:0 12px;font:inherit;font-size:16px}
+.swap{grid-row:1/3;grid-column:2;border:1px solid #e2e3dd;border-radius:10px;background:#f4f4f0;font-size:18px;cursor:pointer}
+.go{grid-column:1/3;min-height:46px;border:0;border-radius:10px;background:#15181d;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+#err{color:#c0392b;margin:6px 0 0}
+.sum{display:flex;gap:10px;align-items:baseline}.sum b{font-size:30px}.sum span{color:#5f6670}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.meta span{font-size:12.5px;background:#f4f4f0;border-radius:8px;padding:2px 8px}
+.steps{margin:0;padding:0;list-style:none}.steps li{border-left:5px solid var(--c);padding:2px 0 10px 10px;font-weight:600}.steps small{display:block;font-weight:400;color:#5f6670}
+.hint{color:#5f6670;font-size:13px}
+.clear,.acts button{min-height:40px;border:1px solid #e2e3dd;border-radius:10px;background:#fff;font:inherit;cursor:pointer;padding:0 12px}
+.acts{display:flex;gap:8px;margin-top:10px}.acts button{flex:1}
+.bd{display:flex;flex-wrap:wrap;gap:4px}.badge{background:var(--c);color:#fff;border-radius:6px;padding:0 7px;font-size:12px;font-weight:600}
+.dir{display:flex;justify-content:space-between;border-top:1px solid #eee;padding:8px 0}.dir i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:6px}.dir small{color:#5f6670;font-weight:400}
+/* ป้ายสถานีบนแผนที่ */
+.st{display:flex;align-items:center;gap:6px;border:0;background:#fff;border-radius:14px;padding:3px 10px 3px 6px;font:600 12.5px "IBM Plex Sans Thai",sans-serif;box-shadow:0 1px 4px #0003;cursor:pointer;transform:translateY(-4px)}
+.st i{width:11px;height:11px;border-radius:50%;border:2.5px solid var(--c);background:#fff}
+.st.sel{background:var(--c);color:#fff}.st.sel i{border-color:#fff;background:var(--c)}
+body[data-z=far] .st span{display:none}body[data-z=far] .st{padding:3px;border-radius:50%}
+body[data-z=mid] .st:not(.x):not(.sel) span{display:none}body[data-z=mid] .st:not(.x):not(.sel){padding:3px;border-radius:50%}
+.badge2{background:rgba(21,24,29,.9);color:#fff;font:600 11.5px "IBM Plex Sans Thai",sans-serif;border-radius:10px;padding:2px 9px;white-space:nowrap;pointer-events:none}
+/* รถไฟ */
+.tr{display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.tr b{width:16px;height:16px;border-radius:5px;background:var(--c);border:2px solid #fff;box-shadow:0 1px 3px #0005}
+.tr span{display:none;margin-bottom:4px;order:-1;background:rgba(21,24,29,.88);color:#fff;font-size:11.5px;font-weight:600;border-radius:10px;padding:1px 8px;white-space:nowrap}
+body[data-z=near] .tr span{display:block}
+.tr.dim{opacity:.15}
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="map"></div>
+  <aside>
+    <div class="card"><h1>แผนที่รถไฟฟ้ากรุงเทพฯ</h1><div class="clock">เวลา <b id="clk">--:--</b> · ตำแหน่งรถจำลองจากตารางเวลา ไม่ใช่ข้อมูลสด</div>
+      <form id="pf"><input id="fA" list="dl" placeholder="สถานีต้นทาง" autocomplete="off"><button type="button" class="swap" id="swap" aria-label="สลับ">⇅</button>
+        <input id="fB" list="dl" placeholder="สถานีปลายทาง" autocomplete="off"><button class="go">หาเส้นทาง</button></form>
+      <p id="err" hidden></p><datalist id="dl"></datalist></div>
+    <div class="card" id="res" hidden></div>
+    <div class="card" id="stn"><p class="hint">แตะสถานีบนแผนที่เพื่อดูเวลารถขบวนถัดไป</p></div>
+  </aside>
+</div>
+<script>
+{
+// ===== ข้อมูลสาย (ประมาณการ) =====
+// fare:[ต่ำสุด, สูงสุด, เพิ่มต่อสถานี], hw:[ช่วงเร่งด่วน, ปกติ] นาที, hop: นาทีต่อสถานี
+const LINES=[
+ {id:'bs',n:'BTS สายสุขุมวิท',c:'#6cb33f',el:1,hop:2.2,hw:[3,6],fare:[17,47,3],g:'bts',st:['คูคต','แยก คปอ.','พิพิธภัณฑ์กองทัพอากาศ','โรงพยาบาลภูมิพลอดุลยเดช','สะพานใหม่','สายหยุด','พหลโยธิน 59','วัดพระศรีมหาธาตุ','กรมทหารราบที่ 11','บางบัว','กรมป่าไม้','มหาวิทยาลัยเกษตรศาสตร์','เสนานิคม','รัชโยธิน','พหลโยธิน 24','ห้าแยกลาดพร้าว','หมอชิต','สะพานควาย','อารีย์','สนามเป้า','อนุสาวรีย์ชัยสมรภูมิ','พญาไท','ราชเทวี','สยาม','ชิดลม','เพลินจิต','นานา','อโศก','พร้อมพงษ์','ทองหล่อ','เอกมัย','พระโขนง','อ่อนนุช','บางจาก','ปุณณวิถี','อุดมสุข','บางนา','แบริ่ง','สำโรง','ปู่เจ้า','ช้างเอราวัณ','โรงเรียนนายเรือ','ปากน้ำ','ศรีนครินทร์','แพรกษา','สายลวด','เคหะฯ']},
+ {id:'bl',n:'BTS สายสีลม',c:'#00785a',el:1,hop:2.2,hw:[4,7],fare:[17,47,3],g:'bts',st:['สนามกีฬาแห่งชาติ','สยาม','ราชดำริ','ศาลาแดง','ช่องนนทรี','เซนต์หลุยส์','สุรศักดิ์','สะพานตากสิน','กรุงธนบุรี','วงเวียนใหญ่','โพธิ์นิมิตร','ตลาดพลู','วุฒากาศ','บางหว้า']},
+ {id:'gd',n:'สายสีทอง',c:'#c49a2c',el:1,hop:1.8,hw:[8,10],fare:[16,16,0],g:'gold',st:['กรุงธนบุรี','เจริญนคร','คลองสาน']},
+ {id:'mb',n:'MRT สายสีน้ำเงิน',c:'#1d4f9c',el:0,hop:2.2,hw:[4,7],fare:[17,45,2],g:'mrt',st:['หลักสอง','บางแค','ภาษีเจริญ','เพชรเกษม 48','บางหว้า','บางไผ่','ท่าพระ','จรัญฯ 13','ไฟฉาย','บางขุนนนท์','บางยี่ขัน','สิรินธร','บางพลัด','บางอ้อ','บางโพ','เตาปูน','บางซื่อ','กำแพงเพชร','สวนจตุจักร','พหลโยธิน','ลาดพร้าว','รัชดาภิเษก','สุทธิสาร','ห้วยขวาง','ศูนย์วัฒนธรรมฯ','พระราม 9','เพชรบุรี','สุขุมวิท','ศูนย์การประชุมฯ สิริกิติ์','คลองเตย','ลุมพินี','สีลม','สามย่าน','หัวลำโพง','วัดมังกร','สามยอด','สนามไชย','อิสรภาพ','ท่าพระ']},
+ {id:'mp',n:'MRT สายสีม่วง',c:'#6a3fa0',el:1,hop:2.6,hw:[5,8],fare:[14,42,2],g:'mrtp',st:['คลองบางไผ่','ตลาดบางใหญ่','สามแยกบางใหญ่','บางพลู','บางรักใหญ่','บางรักน้อยท่าอิฐ','ไทรม้า','สะพานพระนั่งเกล้า','แยกนนทบุรี 1','บางกระสอ','ศูนย์ราชการนนทบุรี','กระทรวงสาธารณสุข','แยกติวานนท์','วงศ์สว่าง','บางซ่อน','เตาปูน']},
+ {id:'ar',n:'แอร์พอร์ต เรล ลิงก์',c:'#a3192e',el:1,hop:3.6,hw:[10,15],fare:[15,45,5],g:'arl',st:['พญาไท','ราชปรารภ','มักกะสัน','รามคำแหง','หัวหมาก','บ้านทับช้าง','ลาดกระบัง','สุวรรณภูมิ']},
+ {id:'rd',n:'สายสีแดงเข้ม',c:'#c62828',el:1,hop:3.2,hw:[12,15],fare:[12,42,3],g:'red',st:['กรุงเทพอภิวัฒน์','จตุจักร','วัดเสมียนนารี','บางเขน','ทุ่งสองห้อง','หลักสี่','การเคหะ','ดอนเมือง','หลักหก','รังสิต']},
+ {id:'rl',n:'สายสีแดงอ่อน',c:'#e8777a',el:1,hop:4,hw:[20,30],fare:[12,42,3],g:'red',st:['กรุงเทพอภิวัฒน์','บางซ่อน','บางบำหรุ','ตลิ่งชัน']},
+ {id:'yl',n:'MRT สายสีเหลือง',c:'#e8b800',el:1,hop:2.1,hw:[5,10],fare:[15,45,3],g:'yel',st:['ลาดพร้าว','ภาวนา','โชคชัย 4','ลาดพร้าว 71','ลาดพร้าว 83','มหาดไทย','ลาดพร้าว 101','บางกะปิ','แยกลำสาลี','ศรีกรีฑา','หัวหมาก','กลันตัน','ศรีนุช','ศรีนครินทร์ 38','สวนหลวง ร.9','ศรีอุดม','ศรีเอี่ยม','ศรีลาซาล','ศรีแบริ่ง','ศรีด่าน','ศรีเทพา','ทิพวัล','สำโรง']},
+ {id:'pk',n:'MRT สายสีชมพู',c:'#e0528a',el:1,hop:2.1,hw:[5,10],fare:[15,45,3],g:'pink',st:['ศูนย์ราชการนนทบุรี','แคราย','สนามบินน้ำ','สามัคคี','กรมชลประทาน','แยกปากเกร็ด','เลี่ยงเมืองปากเกร็ด','แจ้งวัฒนะ-ปากเกร็ด 28','ศรีรัช','เมืองทองธานี','แจ้งวัฒนะ 14','ศูนย์ราชการเฉลิมพระเกียรติ','โทรคมนาคมแห่งชาติ','หลักสี่','ราชภัฏพระนคร','วัดพระศรีมหาธาตุ','รามอินทรา 3','ลาดปลาเค้า','รามอินทรา กม.4','มัยลาภ','วัชรพล','รามอินทรา กม.6','คู้บอน','รามอินทรา กม.9','วงแหวนรามอินทรา','นพรัตน์','บางชัน','เศรษฐบุตรบำเพ็ญ','ตลาดมีนบุรี','มีนบุรี']}
+];
+// พิกัดโดยประมาณ [lat, lon]; สถานีที่ไม่มีจะเฉลี่ยระหว่างสถานีข้างเคียง
+const GEO={'คูคต':[13.933,100.646],'พิพิธภัณฑ์กองทัพอากาศ':[13.917,100.622],'สะพานใหม่':[13.897,100.609],'พหลโยธิน 59':[13.883,100.603],'วัดพระศรีมหาธาตุ':[13.8758,100.597],'กรมทหารราบที่ 11':[13.868,100.59],'มหาวิทยาลัยเกษตรศาสตร์':[13.845,100.571],'เสนานิคม':[13.837,100.569],'รัชโยธิน':[13.83,100.567],'ห้าแยกลาดพร้าว':[13.8163,100.5617],'หมอชิต':[13.8027,100.5536],'สะพานควาย':[13.7937,100.5497],'อารีย์':[13.7797,100.5446],'สนามเป้า':[13.7726,100.542],'อนุสาวรีย์ชัยสมรภูมิ':[13.7627,100.5372],'พญาไท':[13.7569,100.5343],'ราชเทวี':[13.7517,100.5316],'สยาม':[13.7456,100.5341],'ชิดลม':[13.7441,100.543],'เพลินจิต':[13.743,100.549],'นานา':[13.7405,100.555],'อโศก':[13.737,100.5603],'พร้อมพงษ์':[13.7305,100.5697],'ทองหล่อ':[13.7243,100.5785],'เอกมัย':[13.7194,100.585],'พระโขนง':[13.7151,100.5915],'อ่อนนุช':[13.7056,100.601],'บางจาก':[13.6966,100.6054],'ปุณณวิถี':[13.6893,100.6087],'อุดมสุข':[13.6798,100.6093],'บางนา':[13.6681,100.6046],'แบริ่ง':[13.661,100.6018],'สำโรง':[13.646,100.596],'ช้างเอราวัณ':[13.6213,100.59],'ปากน้ำ':[13.601,100.597],'ศรีนครินทร์':[13.5925,100.609],'เคหะฯ':[13.553,100.613],
+'สนามกีฬาแห่งชาติ':[13.7466,100.529],'ราชดำริ':[13.7395,100.5395],'ศาลาแดง':[13.7286,100.5342],'ช่องนนทรี':[13.7236,100.5294],'เซนต์หลุยส์':[13.721,100.527],'สุรศักดิ์':[13.7191,100.5214],'สะพานตากสิน':[13.7187,100.514],'กรุงธนบุรี':[13.721,100.5027],'วงเวียนใหญ่':[13.7212,100.4954],'โพธิ์นิมิตร':[13.719,100.486],'ตลาดพลู':[13.714,100.4766],'วุฒากาศ':[13.7128,100.469],'บางหว้า':[13.7206,100.4577],'เจริญนคร':[13.727,100.508],'คลองสาน':[13.732,100.511],
+'หลักสอง':[13.711,100.409],'บางแค':[13.713,100.418],'ภาษีเจริญ':[13.714,100.434],'เพชรเกษม 48':[13.716,100.442],'บางไผ่':[13.724,100.466],'ท่าพระ':[13.73,100.474],'จรัญฯ 13':[13.74,100.471],'ไฟฉาย':[13.754,100.473],'บางขุนนนท์':[13.763,100.474],'บางยี่ขัน':[13.772,100.487],'สิรินธร':[13.78,100.493],'บางพลัด':[13.793,100.505],'บางอ้อ':[13.799,100.51],'บางโพ':[13.806,100.522],'เตาปูน':[13.806,100.53],'บางซื่อ':[13.8028,100.5385],'กำแพงเพชร':[13.797,100.547],'สวนจตุจักร':[13.8015,100.5565],'พหลโยธิน':[13.814,100.564],'ลาดพร้าว':[13.8063,100.5733],'รัชดาภิเษก':[13.799,100.574],'สุทธิสาร':[13.7895,100.574],'ห้วยขวาง':[13.7787,100.5737],'ศูนย์วัฒนธรรมฯ':[13.766,100.57],'พระราม 9':[13.757,100.565],'เพชรบุรี':[13.748,100.5635],'สุขุมวิท':[13.7385,100.5618],'ศูนย์การประชุมฯ สิริกิติ์':[13.723,100.56],'คลองเตย':[13.722,100.554],'ลุมพินี':[13.725,100.545],'สีลม':[13.7295,100.5365],'สามย่าน':[13.732,100.53],'หัวลำโพง':[13.738,100.517],'วัดมังกร':[13.743,100.51],'สามยอด':[13.747,100.502],'สนามไชย':[13.744,100.494],'อิสรภาพ':[13.738,100.486],
+'คลองบางไผ่':[13.893,100.407],'ตลาดบางใหญ่':[13.88,100.411],'บางรักน้อยท่าอิฐ':[13.865,100.456],'ไทรม้า':[13.86,100.473],'สะพานพระนั่งเกล้า':[13.853,100.487],'แยกนนทบุรี 1':[13.858,100.499],'ศูนย์ราชการนนทบุรี':[13.864,100.513],'กระทรวงสาธารณสุข':[13.847,100.514],'วงศ์สว่าง':[13.827,100.526],'บางซ่อน':[13.818,100.522],
+'ราชปรารภ':[13.755,100.542],'มักกะสัน':[13.751,100.5605],'รามคำแหง':[13.743,100.6],'หัวหมาก':[13.738,100.645],'บ้านทับช้าง':[13.733,100.691],'ลาดกระบัง':[13.727,100.749],'สุวรรณภูมิ':[13.698,100.752],
+'กรุงเทพอภิวัฒน์':[13.8048,100.5408],'จตุจักร':[13.823,100.556],'วัดเสมียนนารี':[13.838,100.561],'ทุ่งสองห้อง':[13.864,100.575],'หลักสี่':[13.887,100.579],'ดอนเมือง':[13.912,100.604],'หลักหก':[13.958,100.611],'รังสิต':[13.99,100.616],'บางบำหรุ':[13.793,100.479],'ตลิ่งชัน':[13.781,100.456],
+'ลาดพร้าว 71':[13.798,100.6],'มหาดไทย':[13.787,100.615],'ลาดพร้าว 101':[13.783,100.626],'บางกะปิ':[13.766,100.644],'แยกลำสาลี':[13.76,100.646],'ศรีกรีฑา':[13.75,100.645],'กลันตัน':[13.728,100.645],'ศรีนุช':[13.718,100.644],'ศรีนครินทร์ 38':[13.708,100.644],'สวนหลวง ร.9':[13.696,100.644],'ศรีอุดม':[13.68,100.645],'ศรีเอี่ยม':[13.668,100.645],'ศรีลาซาล':[13.655,100.645],'ศรีแบริ่ง':[13.642,100.645],'ศรีด่าน':[13.629,100.644],'ศรีเทพา':[13.617,100.64],'ทิพวัล':[13.626,100.619],
+'แคราย':[13.87,100.515],'สนามบินน้ำ':[13.879,100.512],'สามัคคี':[13.888,100.511],'กรมชลประทาน':[13.898,100.512],'แยกปากเกร็ด':[13.91,100.512],'เลี่ยงเมืองปากเกร็ด':[13.912,100.523],'แจ้งวัฒนะ-ปากเกร็ด 28':[13.91,100.533],'ศรีรัช':[13.907,100.542],'เมืองทองธานี':[13.905,100.548],'แจ้งวัฒนะ 14':[13.9,100.555],'ศูนย์ราชการเฉลิมพระเกียรติ':[13.89,100.565],'โทรคมนาคมแห่งชาติ':[13.888,100.572],'ราชภัฏพระนคร':[13.88,100.588],'รามอินทรา 3':[13.871,100.606],'ลาดปลาเค้า':[13.867,100.615],'รามอินทรา กม.4':[13.862,100.629],'มัยลาภ':[13.859,100.636],'วัชรพล':[13.856,100.645],'รามอินทรา กม.6':[13.853,100.656],'คู้บอน':[13.849,100.67],'รามอินทรา กม.9':[13.845,100.683],'วงแหวนรามอินทรา':[13.842,100.693],'นพรัตน์':[13.835,100.7],'บางชัน':[13.827,100.708],'เศรษฐบุตรบำเพ็ญ':[13.82,100.715],'ตลาดมีนบุรี':[13.814,100.723],'มีนบุรี':[13.811,100.733]};
+const WALK=[['หมอชิต','สวนจตุจักร'],['อโศก','สุขุมวิท'],['ศาลาแดง','สีลม'],['มักกะสัน','เพชรบุรี'],['ห้าแยกลาดพร้าว','พหลโยธิน'],['บางซื่อ','กรุงเทพอภิวัฒน์']];
+
+// ===== เวลา =====
+let speed=1,base=Date.now(),t0=secOfDay(new Date());
+function secOfDay(d){return d.getHours()*3600+d.getMinutes()*60+d.getSeconds()+d.getMilliseconds()/1000}
+const now=()=>t0+(Date.now()-base)/1000*speed;
+const peak=t=>{const h=(t/3600)%24;return (h>=7&&h<9.5)||(h>=16.5&&h<19.5)};
+const OPEN=5.5*3600,CLOSE=24*3600;
+const hwS=(L,t)=>L.hw[peak(t)?0:1]*60;
+LINES.forEach((L,li)=>{L.hopS=L.hop*60;L.D=(L.st.length-1)*L.hopS;L.off=(li*137)%60});
+function nextArr(L,d,i,t){ // d=1 ไปสถานีสุดท้าย, -1 ไปสถานีแรก
+  const h=hwS(L,t),cum=(d>0?i:L.st.length-1-i)*L.hopS,off=L.off+(d<0?h/2:0);
+  const k=Math.ceil((t-off-cum)/h);const a=k*h+off+cum;
+  const tod=a%86400;if(tod<OPEN+cum||a-cum>=Math.floor(t/86400)*86400+CLOSE)return null;
+  return a;
+}
+const hm=t=>{t=Math.floor(((t%86400)+86400)%86400/60);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+const inService=t=>{const s=t%86400;return s>=OPEN&&s<CLOSE};
+
+// ===== หาเส้นทาง =====
+const XFER=4,WALKMIN=7;
+const NODES=[],NID={};LINES.forEach(L=>L.st.forEach((s,i)=>{const id=L.id+'#'+i;NID[id]={L,i,s};NODES.push(id)}));
+function edges(id,t){
+  const {L,i,s}=NID[id],out=[];
+  if(i>0)out.push([L.id+'#'+(i-1),L.hop]);if(i<L.st.length-1)out.push([L.id+'#'+(i+1),L.hop]);
+  const tr=(st,w)=>ST[st].lines.forEach(M=>M.st.forEach((x,j)=>{if(x!==st||(M===L&&j===i))return;out.push([M.id+'#'+j,M===L?0:w+hwS(M,t)/120])}));
+  tr(s,XFER);if(ST[s].walk)tr(ST[s].walk,WALKMIN);
+  return out;
+}
+function plan(a,b,t){
+  const dist={},prev={},done=new Set();
+  NODES.forEach(id=>{if(NID[id].s===a)dist[id]=0});
+  for(;;){let u=null;for(const k in dist)if(!done.has(k)&&(u===null||dist[k]<dist[u]))u=k;if(u===null)return null;if(NID[u].s===b)return build(u,prev,dist[u],t);
+    done.add(u);for(const [v,w] of edges(u,t)){const nd=dist[u]+w;if(dist[v]===undefined||nd<dist[v]){dist[v]=nd;prev[v]=u}}}
+}
+function build(u,prev,cost,t){
+  const path=[u];while(prev[path[0]])path.unshift(prev[path[0]]);
+  const legs=[];
+  for(let k=1;k<path.length;k++){const A=NID[path[k-1]],B=NID[path[k]];
+    if(A.L===B.L&&Math.abs(A.i-B.i)===1){const g=legs[legs.length-1];if(g&&g.L===A.L&&g.to===A.i&&Math.sign(B.i-A.i)===g.d){g.to=B.i}else legs.push({L:A.L,from:A.i,to:B.i,d:Math.sign(B.i-A.i)})}
+    else if(A.s!==B.s)legs.push({walk:true,from:A.s,to:B.s});
+  }
+  let tt=t,first=null,fare=0,grp=null,grpN=0;const fares=[];
+  legs.forEach(g=>{
+    if(g.walk){tt+=WALKMIN*60;g.dur=WALKMIN;return}
+    const a=nextArr(g.L,g.d,g.from,tt+(first===null?0:XFER*60));
+    g.dep=a===null?null:a;if(first===null)first=g;
+    const n=Math.abs(g.to-g.from);g.n=n;g.dur=n*g.L.hop;
+    tt=(a===null?tt:a)+g.dur*60;g.arr=tt;
+    if(grp&&grp.g===g.L.g){grpN+=n}else{if(grp)fares.push([grp,grpN]);grp=g.L;grpN=n}
+  });
+  if(grp)fares.push([grp,grpN]);
+  fares.forEach(([L,n])=>fare+=Math.min(L.fare[1],L.fare[0]+L.fare[2]*Math.max(0,n-1)));
+  const rides=legs.filter(g=>!g.walk);
+  return{legs,t,arr:tt,fare,xfers:rides.length-1,stations:rides.reduce((s,g)=>s+g.n,0)};
+}
+
+// ===== พิกัดจริง (lat,lng) และเส้นโค้งนุ่ม =====
+const LL={};LINES.forEach(L=>L.st.forEach(s=>{if(GEO[s])LL[s]={lat:GEO[s][0],lng:GEO[s][1]}}));
+LINES.forEach(L=>L.st.forEach((s,i)=>{if(LL[s])return;let a=i-1,b=i+1;while(!LL[L.st[a]])a--;while(!LL[L.st[b]])b++;const f=(i-a)/(b-a),A=LL[L.st[a]],B=LL[L.st[b]];LL[s]={lat:A.lat+(B.lat-A.lat)*f,lng:A.lng+(B.lng-A.lng)*f}}));
+const ST={};LINES.forEach(L=>L.st.forEach(s=>{(ST[s]=ST[s]||{n:s,lines:[]});if(!ST[s].lines.includes(L))ST[s].lines.push(L)}));
+WALK.forEach(([a,b])=>{ST[a].walk=b;ST[b].walk=a});
+const isX=s=>ST[s].lines.length>1||!!ST[s].walk;
+function smoothLL(pts,K){const out=[],idx=[],n=pts.length;
+  for(let i=0;i<n-1;i++){const p0=pts[Math.max(i-1,0)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(i+2,n-1)];idx[i]=out.length;
+    for(let k=0;k<K;k++){const t=k/K,t2=t*t,t3=t2*t,f=(a,b,c,d)=>.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);out.push({lat:f(p0.lat,p1.lat,p2.lat,p3.lat),lng:f(p0.lng,p1.lng,p2.lng,p3.lng)})}}
+  idx[n-1]=out.length;out.push({...pts[n-1]});
+  const cum=[0];for(let i=1;i<out.length;i++){const a=out[i-1],b=out[i];cum.push(cum[i-1]+Math.hypot((b.lat-a.lat)*111320,(b.lng-a.lng)*108000))}
+  return{pts:out,idx,cum}}
+function atLL(sp,s){const c=sp.cum;s=Math.max(0,Math.min(c[c.length-1],s));let lo=0,hi=c.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(c[m]<=s)lo=m;else hi=m}
+  const a=sp.pts[lo],b=sp.pts[hi],f=(s-c[lo])/((c[hi]-c[lo])||1);return{lat:a.lat+(b.lat-a.lat)*f,lng:a.lng+(b.lng-a.lng)*f}}
+const SPL={};LINES.forEach(L=>SPL[L.id]=smoothLL(L.st.map(s=>LL[s]),8));
+// ตำแหน่งหัวขบวนทุกขบวนที่กำลังวิ่ง
+function trainsNow(t,cb){
+  if(!inService(t))return;
+  LINES.forEach(L=>{const h=hwS(L,t);
+    [1,-1].forEach(d=>{const off=L.off+(d<0?h/2:0),k0=Math.ceil((t-L.D-off)/h),k1=Math.floor((t-off)/h);
+      for(let k=k0;k<=k1;k++){const e=t-(k*h+off);if(e<0||e>L.D)continue;const j=Math.min(L.st.length-2,Math.floor(e/L.hopS)),f=(e-j*L.hopS)/L.hopS;
+        const sp=SPL[L.id],n=L.st.length,c=sp.cum,ix=sp.idx;let s;
+        if(d>0)s=c[ix[j]]+f*(c[ix[j+1]]-c[ix[j]]);else{const A=n-1-j,B=n-2-j;s=c[ix[A]]-f*(c[ix[A]]-c[ix[B]])}
+        const next=d>0?L.st[j+1]:L.st[n-2-j];cb({id:L.id+(d>0?'+':'-')+k,L,pos:atLL(sp,s),next,mins:Math.round((1-f)*L.hop),s,d,sp})}})});
+}
+
+// ===== Mapbox =====
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let map,route=null,selSt=null;const STM={},BADGES=[];
+const M2D=(lat,m)=>[m/(111320*Math.cos(lat*Math.PI/180)),m/111320]; // เมตร → องศา [lng,lat]
+// สี่เหลี่ยมหมุนตามทิศ ใช้ทำชานชาลา ตู้รถไฟ เสา
+function rect(lat,lng,len,wid,ux,uy){const [kx,ky]=M2D(lat,1),px=-uy,py=ux,c=[];
+  [[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].forEach(([a,b])=>{const dx=ux*a*len/2+px*b*wid/2,dy=uy*a*len/2+py*b*wid/2;c.push([lng+dx*kx,lat+dy*ky])});return c}
+// ทิศทางที่จุด s บนเส้น (เป็นเมตร ตะวันออก/เหนือ)
+function dirAt(sp,s){const a=atLL(sp,s-3),b=atLL(sp,s+3),dx=(b.lng-a.lng)*111320*Math.cos(a.lat*Math.PI/180),dy=(b.lat-a.lat)*111320,l=Math.hypot(dx,dy)||1;return[dx/l,dy/l]}
+const FC=f=>({type:'FeatureCollection',features:f});
+function staticData(){
+  const lines=[],deck=[],pillars=[],plats=[];
+  LINES.forEach(L=>{const sp=SPL[L.id];lines.push({type:'Feature',properties:{id:L.id,color:L.c,el:L.el},geometry:{type:'LineString',coordinates:sp.pts.map(p=>[p.lng,p.lat])}});
+    if(!L.el)return;const tot=sp.cum[sp.cum.length-1];
+    // ทางยกระดับ: ทีละช่วง 25 ม. กว้าง 10 ม.
+    for(let s=0;s<tot;s+=25){const e=Math.min(tot,s+25),m=atLL(sp,(s+e)/2),[ux,uy]=dirAt(sp,(s+e)/2);deck.push({type:'Feature',properties:{color:L.c,id:L.id},geometry:{type:'Polygon',coordinates:[rect(m.lat,m.lng,e-s+.6,10,ux,uy)]}})}
+    for(let s=20;s<tot;s+=40){const m=atLL(sp,s),[ux,uy]=dirAt(sp,s);pillars.push({type:'Feature',properties:{id:L.id},geometry:{type:'Polygon',coordinates:[rect(m.lat,m.lng,2.2,2.2,ux,uy)]}})}
+    L.st.forEach((x,i)=>{const s=sp.cum[sp.idx[i]],m=atLL(sp,s),[ux,uy]=dirAt(sp,s);
+      [-1,1].forEach(k=>{const [kx,ky]=M2D(m.lat,1),ox=-uy*k*9.6,oy=ux*k*9.6;plats.push({type:'Feature',properties:{color:L.c,id:L.id,part:'plat'},geometry:{type:'Polygon',coordinates:[rect(m.lat+oy*ky,m.lng+ox*kx,140,9,ux,uy)]}})});
+      plats.push({type:'Feature',properties:{color:L.c,id:L.id,part:'roof'},geometry:{type:'Polygon',coordinates:[rect(m.lat,m.lng,130,22,ux,uy)]}})})});
+  return{lines:FC(lines),deck:FC(deck),pillars:FC(pillars),plats:FC(plats)}}
+
+async function init(){
+  if(!window.mapboxgl){$('err').textContent='โหลด Mapbox ไม่สำเร็จ ตรวจอินเทอร์เน็ต';$('err').hidden=false;return}
+  mapboxgl.accessToken=CONFIG.TOKEN;
+  map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/standard',center:[100.5341,13.7456],zoom:13.2,pitch:55,bearing:-20,antialias:true});
+  map.addControl(new mapboxgl.NavigationControl({visualizePitch:true}),'top-right');
+  map.on('style.load',()=>{
+    const D=staticData(),src=(id,data)=>map.addSource(id,{type:'geojson',data});
+    src('lines',D.lines);src('deck',D.deck);src('pillars',D.pillars);src('plats',D.plats);src('trains',FC([]));src('cars',FC([]));
+    const zw=(a,b)=>['interpolate',['linear'],['zoom'],10,a,16,b];
+    map.addLayer({id:'line-casing',type:'line',source:'lines',paint:{'line-color':'#ffffff','line-width':zw(5,14),'line-opacity':1},layout:{'line-cap':'round','line-join':'round'},maxzoom:15.5});
+    map.addLayer({id:'line',type:'line',source:'lines',paint:{'line-color':['get','color'],'line-width':zw(3,9),'line-opacity':1,'line-dasharray':['case',['==',['get','el'],0],['literal',[2,1]],['literal',[1,0]]]},layout:{'line-cap':'round','line-join':'round'},maxzoom:15.5});
+    // 3D: เสา ทางยกระดับ ชานชาลา หลังคา (เห็นเมื่อซูมใกล้)
+    map.addLayer({id:'pillars',type:'fill-extrusion',source:'pillars',minzoom:14.5,paint:{'fill-extrusion-color':'#b9bdc3','fill-extrusion-height':11.5,'fill-extrusion-base':0}});
+    map.addLayer({id:'deck',type:'fill-extrusion',source:'deck',minzoom:14.5,paint:{'fill-extrusion-color':'#c9ccd1','fill-extrusion-height':13.5,'fill-extrusion-base':11.5}});
+    map.addLayer({id:'plats',type:'fill-extrusion',source:'plats',minzoom:14.5,filter:['==',['get','part'],'plat'],paint:{'fill-extrusion-color':['get','color'],'fill-extrusion-height':14.4,'fill-extrusion-base':11,'fill-extrusion-opacity':.9}});
+    map.addLayer({id:'roofs',type:'fill-extrusion',source:'plats',minzoom:14.5,filter:['==',['get','part'],'roof'],paint:{'fill-extrusion-color':['get','color'],'fill-extrusion-height':22.5,'fill-extrusion-base':21.5,'fill-extrusion-opacity':.55}});
+    // รถไฟ: ไกล = จุดสี, ใกล้ = ตู้ 3 มิติ
+    map.addLayer({id:'trains',type:'circle',source:'trains',maxzoom:14.5,paint:{'circle-color':['get','color'],'circle-radius':['interpolate',['linear'],['zoom'],10,3,14,6],'circle-stroke-color':'#fff','circle-stroke-width':1.5,'circle-opacity':['get','op'],'circle-stroke-opacity':['get','op']}});
+    map.addLayer({id:'cars',type:'fill-extrusion',source:'cars',minzoom:14.5,paint:{'fill-extrusion-color':['get','color'],'fill-extrusion-height':['get','h'],'fill-extrusion-base':['get','b'],'fill-extrusion-opacity':.95}});
+    stations();tick();setInterval(tick,1000);
+  });
+  map.on('zoom',labels);labels();
+}
+function stations(){Object.values(ST).forEach(o=>{const el=document.createElement('button');el.className='st'+(isX(o.n)?' x':'');el.style.setProperty('--c',isX(o.n)?'#15181d':o.lines[0].c);
+  el.innerHTML='<i></i><span></span>';el.querySelector('span').textContent=o.n;el.onclick=e=>{e.stopPropagation();select(o.n)};
+  STM[o.n]={m:new mapboxgl.Marker({element:el,anchor:'bottom'}).setLngLat([LL[o.n].lng,LL[o.n].lat]).addTo(map),el}})}
+function labels(){if(!map)return;const z=map.getZoom();document.body.dataset.z=z>=15?'near':z>=13?'mid':'far'}
+function tick(){
+  if(!map||!map.getSource('cars'))return;
+  const t=now();$('clk').textContent=hm(t);
+  const on=route?new Set(route.legs.filter(g=>!g.walk).map(g=>g.L.id)):null,pts=[],cars=[],heads=[];
+  const NC={bs:4,bl:4,gd:2,mb:3,mp:3,ar:4,rd:6,rl:4,yl:4,pk:4};
+  trainsNow(t,tr=>{const op=on&&!on.has(tr.L.id)?.15:1;pts.push({type:'Feature',properties:{color:tr.L.c,op},geometry:{type:'Point',coordinates:[tr.pos.lng,tr.pos.lat]}});
+    if(op<1)return;heads.push(tr);
+    for(let i=0;i<NC[tr.L.id];i++){const s=tr.s-tr.d*(i*21.5+10.5),m=atLL(tr.sp,s),[ux,uy]=dirAt(tr.sp,s),ox=-uy*tr.d*2.6,oy=ux*tr.d*2.6,[kx,ky]=M2D(m.lat,1),b=tr.L.el?13.6:.3;
+      cars.push({type:'Feature',properties:{color:i%2?tr.L.c:tr.L.c,h:b+3.6,b},geometry:{type:'Polygon',coordinates:[rect(m.lat+oy*ky,m.lng+ox*kx,20.5,3.1,ux,uy)]}})}});
+  map.getSource('trains').setData(FC(pts));map.getSource('cars').setData(FC(cars));
+  // ป้ายเวลาบนรถ (ซูมใกล้ แสดงไม่เกิน 8 ขบวนใกล้กลางจอ)
+  BADGES.forEach(b=>b.remove());BADGES.length=0;
+  if(map.getZoom()>=15){const c=map.getCenter();heads.sort((a,b)=>Math.hypot(a.pos.lat-c.lat,a.pos.lng-c.lng)-Math.hypot(b.pos.lat-c.lat,b.pos.lng-c.lng)).slice(0,8).forEach(tr=>{
+    const el=document.createElement('div');el.className='badge2';el.textContent=(tr.mins<1?'กำลังเข้า':'≈ '+tr.mins+' นาที')+' → '+tr.next;
+    BADGES.push(new mapboxgl.Marker({element:el,anchor:'bottom',offset:[0,-28]}).setLngLat([tr.pos.lng,tr.pos.lat]).addTo(map))})}
+  if(selSt)drawStn();
+}
+
+// ===== แผงข้อมูล =====
+function select(s){selSt=s;Object.values(STM).forEach(o=>o.el.classList.remove('sel'));STM[s].el.classList.add('sel');drawStn();map.easeTo({center:[LL[s].lng,LL[s].lat],zoom:Math.max(map.getZoom(),16),pitch:60})}
+function drawStn(){
+  const o=ST[selSt],t=now();let h=`<h2>${esc(o.n)}</h2><div class="bd">${o.lines.map(L=>`<span class="badge" style="--c:${L.c}">${esc(L.n)}</span>`).join('')}</div>`;
+  if(o.walk)h+=`<p class="hint">เดินเปลี่ยนไปสถานี${esc(o.walk)} ได้ (ประมาณ ${WALKMIN} นาที)</p>`;
+  if(!inService(t))h+='<p class="hint">นอกเวลาให้บริการ รถเที่ยวแรกประมาณ 05:30</p>';
+  o.lines.forEach(L=>L.st.forEach((x,i)=>{if(x!==o.n)return;[1,-1].forEach(d=>{if((d>0&&i===L.st.length-1)||(d<0&&i===0))return;
+    if(L.id==='mb'&&((d>0&&i===6)||(d<0&&i===L.st.length-1)))return;
+    const term=d>0?L.st[L.st.length-1]:L.st[0],a=nextArr(L,d,i,t),b=a===null?null:nextArr(L,d,i,a+1);
+    const m=a===null?'—':Math.max(0,Math.round((a-t)/60))<1?'กำลังเข้า':Math.round((a-t)/60)+' นาที';
+    h+=`<div class="dir" style="--c:${L.c}"><span><i></i>ไป${esc(term)}</span><b>${m}${b!==null?`<small> · ${Math.round((b-t)/60)}</small>`:''}</b></div>`})}));
+  h+=`<div class="acts"><button data-f="fA">ตั้งเป็นต้นทาง</button><button data-f="fB">ตั้งเป็นปลายทาง</button></div>`;
+  $('stn').innerHTML=h;$('stn').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{$(b.dataset.f).value=o.n;if($('fA').value&&$('fB').value)go()});
+}
+const mins=s=>{const m=Math.round(s/60);return m>=60?`${Math.floor(m/60)} ชม. ${m%60} นาที`:`${m} นาที`};
+function dimLines(on){const ex=on?['case',['in',['get','id'],['literal',[...on]]],1,.15]:1;
+  ['line','line-casing'].forEach(l=>map.setPaintProperty(l,'line-opacity',ex))}
+function go(){
+  const a=$('fA').value.trim(),b=$('fB').value.trim(),err=$('err');err.hidden=true;
+  if(!ST[a]||!ST[b]){err.textContent='ไม่พบสถานี ลองเลือกจากรายการ';err.hidden=false;return}
+  if(a===b){err.textContent='ต้นทางกับปลายทางเป็นสถานีเดียวกัน';err.hidden=false;return}
+  route=plan(a,b,now());if(!route){err.textContent='ไม่พบเส้นทาง';err.hidden=false;return}
+  dimLines(new Set(route.legs.filter(g=>!g.walk).map(g=>g.L.id)));
+  const bb=new mapboxgl.LngLatBounds(),ext=s=>bb.extend([LL[s].lng,LL[s].lat]);
+  let h=`<div class="sum"><b>${mins(route.arr-route.t)}</b><span>ถึงประมาณ ${hm(route.arr)}</span></div>
+    <div class="meta"><span>${route.stations} สถานี</span><span>${route.xfers?'เปลี่ยน '+route.xfers+' ครั้ง':'ไม่ต้องเปลี่ยนสาย'}</span><span>ค่าโดยสารประมาณ ${route.fare} บาท</span></div><ol class="steps">`;
+  route.legs.forEach(g=>{if(g.walk){ext(g.from);ext(g.to);h+=`<li style="--c:#8a9099">เดินจาก${esc(g.from)} ไป${esc(g.to)} <small>ประมาณ ${WALKMIN} นาที</small></li>`;return}
+    const term=g.d>0?g.L.st[g.L.st.length-1]:g.L.st[0];for(let i=Math.min(g.from,g.to);i<=Math.max(g.from,g.to);i++)ext(g.L.st[i]);
+    h+=`<li style="--c:${g.L.c}">${esc(g.L.st[g.from])} → ${esc(g.L.st[g.to])} <small>${esc(g.L.n)} มุ่งหน้า${esc(term)} · ${g.n} สถานี ${Math.round(g.dur)} นาที${g.dep?' · ขบวนถัดไป '+hm(g.dep):''}</small></li>`});
+  h+=`</ol><p class="hint">ค่าโดยสารคิดแบบคร่าวๆ อาจไม่ตรงราคาจริง</p><button class="clear">ล้างเส้นทาง</button>`;
+  $('res').innerHTML=h;$('res').hidden=false;map.fitBounds(bb,{padding:80,pitch:45});
+  $('res').querySelector('.clear').onclick=()=>{route=null;$('res').hidden=true;dimLines(null)};
+}
+Object.keys(ST).sort((a,b)=>a.localeCompare(b,'th')).forEach(s=>{const o=document.createElement('option');o.value=s;$('dl').append(o)});
+$('pf').onsubmit=e=>{e.preventDefault();go()};
+$('swap').onclick=()=>{const a=$('fA').value;$('fA').value=$('fB').value;$('fB').value=a};
+window.initMap=init;
+
+}
+</script>
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.js" onload="initMap()" onerror="document.getElementById('err').textContent='โหลด Mapbox ไม่สำเร็จ';document.getElementById('err').hidden=false"></script>
+</body>
+</html>
