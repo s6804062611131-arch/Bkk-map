@@ -177,9 +177,27 @@ function trainsNow(t,cb){
 const OVP=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 const BB='(13.45,100.2,14.1,100.95)';
 const OQ='[out:json][timeout:180][maxsize:536870912];(way["railway"~"^(rail|subway|light_rail|monorail)$"][!"service"]'+BB+';node["railway"~"^(station|halt)$"]'+BB+';);out geom;';
-const TKEY='bkk-tracks-v4',TAGE=30*864e5;
+const TKEY='bkk-tracks-v5',TAGE=30*864e5;
 const dM=(a,b)=>Math.hypot((b.lat-a.lat)*111320,(b.lng-a.lng)*111320*Math.cos(a.lat*Math.PI/180));
 const norm=s=>String(s||'').replace(/^สถานี/,'').replace(/[\s.\-–()ฯ]/g,'').toLowerCase();
+
+// ตำแหน่งสถานีรถไฟ/รถไฟฟ้าจากชั้นข้อมูลของ Mapbox เอง (Tilequery API) ทีละสถานี
+const RAILMODE=/rail|metro|monorail|light|subway|train/i;
+async function mbStations(){
+  const out={},q=Object.keys(LL);
+  const pick=(s,fs)=>{const k=norm(s);
+    for(const exact of [true,false]){let b=null,bd=1e9;
+      fs.forEach(f=>{const pr=f.properties||{};if(pr.stop_type&&pr.stop_type!=='station')return;if(pr.mode&&!RAILMODE.test(pr.mode))return;
+        const ns=[pr.name,pr.name_th,pr.name_script].map(norm).filter(Boolean);
+        if(!ns.some(n=>exact?n===k:(k.length>3&&n.length>3&&(n.startsWith(k)||k.startsWith(n)))))return;
+        const d=(pr.tilequery&&pr.tilequery.distance)||0;if(d<bd){bd=d;b=f}});
+      if(b)return{lat:b.geometry.coordinates[1],lng:b.geometry.coordinates[0]}}
+    return null};
+  const one=async s=>{const p=LL[s];
+    try{const r=await fetch(`https://api.mapbox.com/v4/mapbox.mapbox-streets-v8/tilequery/${p.lng.toFixed(5)},${p.lat.toFixed(5)}.json?radius=1500&limit=50&dedupe=true&layers=transit_stop_label&access_token=${CONFIG.TOKEN}`);
+      if(!r.ok)return;const j=await r.json();const g=pick(s,j.features||[]);if(g)out[s]=g}catch(e){}};
+  await Promise.all(Array.from({length:6},async()=>{while(q.length)await one(q.shift())}));
+  return out}
 
 async function fetchOSM(){
   for(const u of OVP){try{
@@ -188,7 +206,7 @@ async function fetchOSM(){
   throw new Error('overpass');
 }
 
-function buildTracks(osm){
+function buildTracks(osm,MB){MB=MB||{};
   // --- กราฟราง: จุดทุก ~30 ม. เชื่อมกันตามราง ---
   const lat=[],lng=[],adj=[],K=new Map(),grid=new Map(),G=.004;
   const nid=(a,o)=>{const k=Math.round(a*1e6)+','+Math.round(o*1e6);let i=K.get(k);
@@ -222,8 +240,10 @@ function buildTracks(osm){
     for(const exact of [true,false]){let b=null,bd=exact?2500:1500;
       stn.forEach(o=>{if(!o.n.some(n=>exact?n===k:(k.length>3&&n.length>3&&(n.startsWith(k)||k.startsWith(n)))))return;const d=dM(LL[s],o);if(d<bd){bd=d;b=o}});
       if(b){P[s]={lat:b.lat,lng:b.lng};break}}});
+  // ตำแหน่งสถานีจากแผนที่ Mapbox มาก่อนเสมอ (ตรงกับที่วาดบนแผนที่)
+  Object.keys(MB).forEach(s=>{P[s]=MB[s]});
   // --- ทีละสาย ทีละช่วงสถานี ---
-  const res={lines:{},ok:0,tot:0,bad:[],named:Object.keys(P).length,nodes:lat.length};
+  const res={lines:{},ok:0,tot:0,bad:[],named:Object.keys(P).length,mb:Object.keys(MB).length,nst:Object.keys(LL).length,nodes:lat.length};
   LINES.forEach(L=>{const pts=[],idx=[],old=SPL[L.id];let prevEnd=-1;
     const Q=L.st.map(s=>P[s]||LL[s]);
     const add=(p,force)=>{const l=pts[pts.length-1];if(!force&&l&&dM(l,p)<6)return;pts.push(p)};
@@ -257,7 +277,7 @@ function smoothPts(P,R){const n=P.length,c=[0];for(let i=1;i<n;i++)c.push(c[i-1]
 function applyTracks(T){
   LINES.forEach(L=>{const r=T.lines[L.id];if(!r||r.i.length!==L.st.length)return;
     const raw=[];for(let k=0;k<r.p.length;k+=2)raw.push({lat:r.p[k],lng:r.p[k+1]});
-    const pts=smoothPts(raw,35);
+    const pts=smoothPts(raw,22);
     const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dM(pts[i-1],pts[i]));
     SPL[L.id]={pts,idx:r.i,cum}});
   const done=new Set();LINES.forEach(L=>L.st.forEach((s,i)=>{if(done.has(s))return;done.add(s);const p=SPL[L.id].pts[SPL[L.id].idx[i]];LL[s]={lat:p.lat,lng:p.lng}}));
@@ -265,11 +285,11 @@ function applyTracks(T){
 
 async function loadTracks(onDone){
   const msg=t=>{const e=document.getElementById('trk');if(e)e.textContent=t};
-  const report=T=>{msg(`แนวรางจาก OpenStreetMap: ตรง ${T.ok}/${T.tot} ช่วง`+(T.bad.length?` · ยังไม่ตรง: ${T.bad.slice(0,6).join(', ')}${T.bad.length>6?' …':''}`:''));
+  const report=T=>{msg(`แนวรางจาก OpenStreetMap: ตรง ${T.ok}/${T.tot} ช่วง · สถานีตรงแผนที่ ${T.mb||0}/${T.nst||'?'}`+(T.bad.length?` · ยังไม่ตรง: ${T.bad.slice(0,6).join(', ')}${T.bad.length>6?' …':''}`:''));
     const e=document.getElementById('trk');if(e){const b=document.createElement('button');b.textContent='โหลดรางใหม่';b.className='rl';b.onclick=()=>{try{localStorage.removeItem(TKEY)}catch(x){}location.reload()};e.append(' ',b)}};
   try{const c=JSON.parse(localStorage.getItem(TKEY)||'null');if(c&&Date.now()-c.t<TAGE){applyTracks(c);onDone();report(c);return}}catch(e){}
   msg('กำลังโหลดแนวรางจริงจาก OpenStreetMap… (ครั้งแรกอาจใช้ 10–30 วินาที)');
-  try{const osm=await fetchOSM();const T=buildTracks(osm);T.t=Date.now();
+  try{const [osm,MB]=await Promise.all([fetchOSM(),mbStations().catch(()=>({}))]);const T=buildTracks(osm,MB);T.t=Date.now();
     applyTracks(T);onDone();
     try{localStorage.setItem(TKEY,JSON.stringify(T))}catch(e){}
     report(T)}
