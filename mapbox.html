@@ -46,6 +46,15 @@ body.norail .st,body.norail .badge2{display:none}
 .pp .pr{display:flex;gap:8px;align-items:center;border-left:4px solid var(--c);padding:3px 0 3px 7px;margin:4px 0}.pp .pr span{font-weight:700;color:var(--c);min-width:34px}
 .pp .pr small,.pp small{display:block;color:#5f6670;font-size:12px}.pp .po{margin-top:6px}.pp .chips{margin-top:4px}.pp .chips button{min-height:30px;padding:0 9px}
 .pp .pn{margin-top:6px;font-size:11px}
+.bsr{margin:10px 0 4px;padding:10px;border:1px solid #e2e3dd;border-radius:12px;background:#fafaf7}.bsr .xq{margin-top:6px}.bsr .go{width:100%;margin-top:8px}
+.bo{border:1px solid #e2e3dd;border-radius:10px;padding:8px 10px;margin-top:8px;background:#fff}.boh{display:flex;gap:8px;align-items:baseline}.boh b{font-size:18px}.boh span{color:#5f6670;font-size:13px}
+.bol{display:flex;gap:8px;align-items:flex-start;margin-top:6px;font-size:13.5px}.bol small{color:#5f6670}.bref{background:#2442b8;color:#fff;border-radius:7px;padding:1px 8px;font-weight:700;min-width:42px;text-align:center}
+.bow{font-size:12.5px;color:#5f6670;margin:4px 0 0 50px}.bo .clear{margin-top:8px;width:100%}
+.ps .psh{background:#2442b8;color:#fff;margin:-10px -10px 6px;padding:10px 12px;border-radius:8px 8px 0 0}.ps .psh small{color:#c9d3f5;display:block}.ps .psh b{font-size:17px}
+.psl{max-height:260px;overflow:auto}.psr{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid #eee;background:none;padding:8px 2px;font:inherit;cursor:pointer}
+.psr b{font-size:17px;min-width:58px}.psr span{display:flex;flex-direction:column;font-size:13px}.psr small{color:#5f6670}.psr.on b{color:var(--c)}
+.psa{display:flex;gap:6px;margin-top:8px}.psa button{flex:1;min-height:36px;border:1px solid #e2e3dd;border-radius:9px;background:#fff;font:inherit;font-size:13px;cursor:pointer}
+.bpin{background:#15181d;color:#fff;font:600 12px "IBM Plex Sans Thai",sans-serif;border-radius:9px;padding:2px 8px;white-space:nowrap}
 .rl{border:1px solid #e2e3dd;background:#fff;border-radius:8px;font:inherit;font-size:12px;padding:1px 8px;cursor:pointer}
 form{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;margin-top:10px}
 form input{min-height:44px;border:1px solid #e2e3dd;border-radius:10px;padding:0 12px;font:inherit;font-size:16px}
@@ -89,6 +98,9 @@ body[data-z=near] .tr span{display:block}
       <div id="xsel" class="xsel"></div>
       <div id="xbrowse" hidden>
         <div class="chips sm" id="xtabs"></div>
+        <div class="bsr" id="bsr"><div class="ft">ค้นหาเส้นทางรถเมล์ ป้ายต่อป้าย</div>
+          <input id="bA" class="xq" list="bdl" placeholder="ป้ายต้นทาง" autocomplete="off"><input id="bB" class="xq" list="bdl" placeholder="ป้ายปลายทาง" autocomplete="off">
+          <button class="go" id="bGo" type="button">ค้นหาวิธีไป</button><datalist id="bdl"></datalist><div id="bRes"></div></div>
         <input id="xq" class="xq" placeholder="ค้นหาเลขสาย หรือชื่อ เช่น 8, สยาม" autocomplete="off">
         <div class="ft">หมวด</div><div class="chips sm" id="xcats"></div>
         <div class="ft" id="xopt">ผู้ให้บริการ</div><div class="chips sm" id="xops"></div>
@@ -534,10 +546,10 @@ function addEntries(els){const G={};(XCAT?XCAT.list:[]).forEach(g=>G[g.key]=g);
   list.sort((a,b)=>(a.ref||a.name).localeCompare(b.ref||b.name,'th',{numeric:true}));
   XCAT={t:XCAT?XCAT.t:Date.now(),list};try{localStorage.setItem(XKEY,JSON.stringify(XCAT))}catch(e){}}
 // ไฟล์ข้อมูลรถเมล์ที่ GitHub Actions สร้างไว้ในเว็บ (bus/) — ถ้าไม่มี ค่อยดึงสดจาก OpenStreetMap
-const BUS='bus/';let BSTOPS=null;
+const BUS='bus/';
 async function loadBaked(){
   try{const r=await fetch(BUS+'index.json',{cache:'no-cache'});if(!r.ok)return null;const j=await r.json();
-    const list=j.list.map(g=>({key:g.k,mode:g.m,ref:g.ref,name:g.name,from:g.from,to:g.to,op:g.op,n:g.n,w:g.w,ids:[],
+    const list=j.list.map(g=>({key:g.k,mode:g.m,ref:g.ref,name:g.name,from:g.from,to:g.to,op:g.op,n:g.n,w:g.w,q:g.q||[],ids:[],
       cat:g.m==='bus'?busCat(g.ref):boatCat(g.name+' '+g.ref),opc:opCat(g.op)})).filter(g=>g.w>0);
     return XCAT={t:Date.now(),list,baked:j.t}}catch(e){return null}}
 async function loadCat(){
@@ -588,7 +600,7 @@ function setMode(m,on){MODES[m]=on;
   document.querySelectorAll('#mchips [data-m]').forEach(b=>b.classList.toggle('on',MODES[b.dataset.m]));
   if(m==='rail'){document.body.classList.toggle('norail',!on);R3.on=on;if(map)map.triggerRepaint();if(map&&map.getLayer('line'))RAIL_LAYERS.forEach(l=>map.setLayoutProperty(l,'visibility',on?'visible':'none'))}
   if(m!=='rail'&&on)xTab=m;if(m!=='rail'&&!on&&xTab===m)xTab=MODES.bus?'bus':'boat';
-  drawX();renderBrowse()}
+  drawX();renderBrowse();if(m==='bus')ensureStopLayer()}
 async function renderBrowse(){
   const box=$('xbrowse');if(!box)return;const show=MODES.bus||MODES.boat;box.hidden=!show;if(!show)return;
   if(!MODES[xTab])xTab=MODES.bus?'bus':'boat';
@@ -615,10 +627,8 @@ async function renderBrowse(){
 // ----- รถเมล์ใกล้สถานี -----
 async function nearBus(s){NB[s]='loading';drawStn();
   try{await loadCat().catch(()=>{});const p=LL[s];
-    if(XCAT&&XCAT.baked){if(!BSTOPS){const r=await fetch(BUS+'stops.json');BSTOPS=await r.json()}
-      const byN=new Map(XCAT.list.map(g=>[g.n,g.key])),set=new Set();
-      BSTOPS.forEach(([a,b,ns])=>{if(Math.abs(a-p.lat)<.004&&Math.abs(b-p.lng)<.004&&dM(p,{lat:a,lng:b})<350)ns.forEach(n=>{const k=byN.get(n);if(k&&k.startsWith('bus:'))set.add(k)})});
-      NB[s]=[...set].sort((a,b)=>a.localeCompare(b,'th',{numeric:true}));if(selSt===s)drawStn();return}
+    if(XCAT&&XCAT.baked&&await loadStops()){const set=new Set();BS.near(p.lat,p.lng,350).forEach(([k])=>BS.S[k].R.forEach(([g])=>{if(g.mode==='bus')set.add(g.key)}));
+      NB[s]=[...set].sort(refCmp);if(selSt===s)drawStn();return}
     const j=await ovp(`[out:json][timeout:40];(node(around:350,${p.lat},${p.lng})["highway"="bus_stop"];node(around:350,${p.lat},${p.lng})["public_transport"="platform"]["bus"="yes"];)->.s;rel(bn.s)["route"="bus"];out tags;`);
     addEntries(j.elements);const keys=[...new Set(j.elements.map(e=>{const n=mkEntry(e);return n&&n.key}).filter(Boolean))];
     keys.sort((a,b)=>a.localeCompare(b,'th',{numeric:true}));NB[s]=keys}
@@ -644,11 +654,12 @@ function addXLayers(){
   map.addLayer({id:'xs',type:'circle',source:'xs',minzoom:12.5,paint:{'circle-color':'#fff','circle-stroke-color':['get','c'],'circle-stroke-width':2.5,'circle-radius':w(2.5,6)}});
   // รถเมล์ตอนมองไกล: จุดสีตามสาย (ซูมใกล้จะเป็นโมเดล 3 มิติแทน)
   map.addLayer({id:'xb',type:'circle',source:'xb',maxzoom:14.6,paint:{'circle-color':['get','c'],'circle-radius':['interpolate',['linear'],['zoom'],10,3.5,14,6.5],'circle-stroke-color':'#fff','circle-stroke-width':2}});
-  map.on('click','xs',e=>{const f=e.features&&e.features[0];if(!f)return;const c=f.geometry.coordinates;stopPopup(c[0],c[1],f.properties.n)});
+  map.on('click','xs',e=>{const f=e.features&&e.features[0];if(!f)return;const c=f.geometry.coordinates;if(BS){const n=BS.near(c[1],c[0],60).find(([k])=>BS.S[k].n===f.properties.n)||BS.near(c[1],c[0],40)[0];if(n){stopSheet(n[0]);return}}stopPopup(c[0],c[1],f.properties.n)});
   map.on('mouseenter','xs',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','xs',()=>map.getCanvas().style.cursor='');
   drawX()}
 document.querySelectorAll('#mchips [data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='rail'&&MODES.rail&&!MODES.bus&&!MODES.boat){xNote('เลือกไว้อย่างน้อย 1 อย่าง');return}xNote('');setMode(m,!MODES[m])});
 $('xq').oninput=e=>{xQ=e.target.value;renderBrowse()};
+$('bGo').onclick=()=>busSearch();['A','B'].forEach(w=>$('b'+w).oninput=()=>{BSEL[w]=null});
 
 // ===== รถเมล์ 3 มิติ (จำลอง) + ศาลาที่พักผู้โดยสาร + ป๊อปอัปป้าย =====
 const BUSV=6,BUSH=600; // ความเร็วเฉลี่ย 6 ม./วินาที (≈22 กม./ชม. รวมจอดป้าย) ออกทุก 10 นาที — ค่าจำลอง
@@ -742,15 +753,98 @@ function stopPopup(lng,lat,name){
   const mn=v=>v==null?'—':v<60?'กำลังมา':'≈ '+Math.round(v/60)+' นาที';
   el.innerHTML=`<b class="pt">${esc(name)}</b>`+(here.length?here.map(h=>`<div class="pr" style="--c:${h.x.color}"><span>${esc(h.x.ref)}</span><div>${esc(xLabel(h.x))}<small>${h.eta?`ขาไป ${mn(h.eta[0])} · ขากลับ ${mn(h.eta[1])}`:'—'}</small></div></div>`).join(''):'')
     +'<div class="po"><small>กำลังหาสายอื่นที่ผ่านป้ายนี้…</small></div><small class="pn">เวลารถเมล์เป็นค่าจำลอง ไม่ใช่ตำแหน่งสด</small>';
-  (async()=>{const box=el.querySelector('.po');try{await loadCat();
-    if(!XCAT.baked){box.innerHTML='';return}
-    if(!BSTOPS){const r=await fetch(BUS+'stops.json');BSTOPS=await r.json()}
-    const byN=new Map(XCAT.list.map(g=>[g.n,g])),set=new Map();
-    BSTOPS.forEach(([a,b,ns])=>{if(Math.abs(a-lat)<.001&&Math.abs(b-lng)<.001&&dM({lat,lng},{lat:a,lng:b})<45)ns.forEach(n=>{const g=byN.get(n);if(g&&g.mode==='bus')set.set(g.key,g)})});
-    const L=[...set.values()].sort((a,b)=>a.ref.localeCompare(b.ref,'th',{numeric:true}));
-    box.innerHTML=L.length?`<small>สายที่ผ่านป้ายนี้ ${L.length} สาย แตะเพื่อดู</small><div class="chips sm">${L.map(g=>{const s=XSEL.find(x=>x.key===g.key);return`<button data-x="${esc(g.key)}" class="${s?'on':''}" style="${s?'--c:'+s.color:''}">${esc(g.ref)}</button>`}).join('')}</div>`:'';
-    box.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{addX(b.dataset.x);b.classList.toggle('on')})}catch(e){box.innerHTML=''}})();
+  el.querySelector('.po').innerHTML='';
   new mapboxgl.Popup({closeButton:true,offset:10,maxWidth:'300px'}).setLngLat([lng,lat]).setDOMContent(el).addTo(map)}
+
+// ===== ป้ายรถเมล์ทุกป้าย + ป๊อปอัปสายที่ผ่าน + ค้นหาป้ายต่อป้าย =====
+let BS=null,BSP=null;const BSEL={A:null,B:null};
+async function loadStops(){
+  if(BS)return BS;if(BSP)return BSP;
+  return BSP=(async()=>{await loadCat();if(!XCAT||!XCAT.baked)return null;
+    const r=await fetch(BUS+'stops.json');if(!r.ok)return null;const j=await r.json();if(!j||!j.s)return null;
+    const S=j.s.map(([lat,lng,n],i)=>({i,lat,lng,n,R:[]}));
+    XCAT.list.forEach(g=>(g.q||[]).forEach((q,d)=>q.forEach((sid,pos)=>{if(S[sid])S[sid].R.push([g,d,pos])})));
+    const G=new Map(),C=.002;S.forEach(s=>{const k=Math.floor(s.lat/C)+':'+Math.floor(s.lng/C);(G.get(k)||G.set(k,[]).get(k)).push(s.i)});
+    const near=(lat,lng,R)=>{const a0=Math.floor(lat/C),b0=Math.floor(lng/C),o=[];for(let a=a0-1;a<=a0+1;a++)for(let b=b0-1;b<=b0+1;b++)(G.get(a+':'+b)||[]).forEach(i=>{const d=dM({lat,lng},S[i]);if(d<=R)o.push([i,d])});return o.sort((x,y)=>x[1]-y[1])};
+    const names=[...new Set(S.map(s=>s.n))].sort((a,b)=>a.localeCompare(b,'th'));
+    const dl=$('bdl');if(dl){dl.innerHTML='';names.forEach(n=>{const o=document.createElement('option');o.value=n;dl.append(o)})}
+    return BS={S,near,names}})()}
+// ป้ายเดียวกันทั้งสองฝั่งถนน (ชื่อเดียวกัน ห่างไม่เกิน 80 ม.)
+const stopGroup=i=>{const s=BS.S[i];return BS.near(s.lat,s.lng,80).map(x=>x[0]).filter(j=>BS.S[j].n===s.n)};
+const dirName=(g,d)=>{const q=g.q[d];return BS.S[q[0]].n+' → '+BS.S[q[q.length-1]].n};
+const refCmp=(a,b)=>a.localeCompare(b,'th',{numeric:true});
+
+// ---- ชั้นป้ายบนแผนที่ ----
+async function ensureStopLayer(){
+  if(!map)return;const D=await loadStops();if(!D)return;
+  if(!map.getSource('allstops')){
+    try{const c=document.createElement('canvas');c.width=c.height=48;const g=c.getContext('2d');
+      g.fillStyle='#fff';g.strokeStyle='#2442b8';g.lineWidth=5;g.beginPath();g.arc(24,22,17,0,7);g.fill();g.stroke();
+      g.fillStyle='#2442b8';g.fillRect(15,12,18,16);g.fillStyle='#fff';g.fillRect(17,14,14,6);g.fillStyle='#2442b8';g.fillRect(16,28,4,3);g.fillRect(28,28,4,3);
+      g.beginPath();g.moveTo(18,37);g.lineTo(30,37);g.lineTo(24,46);g.fill();
+      map.addImage('bstop',g.getImageData(0,0,48,48),{pixelRatio:2})}catch(e){}
+    map.addSource('allstops',{type:'geojson',data:FC(D.S.filter(s=>s.R.length).map(s=>({type:'Feature',properties:{i:s.i},geometry:{type:'Point',coordinates:[s.lng,s.lat]}})))});
+    if(map.hasImage&&map.hasImage('bstop'))map.addLayer({id:'allstops',type:'symbol',source:'allstops',minzoom:15,layout:{'icon-image':'bstop','icon-anchor':'bottom','icon-allow-overlap':true}});
+    else map.addLayer({id:'allstops',type:'circle',source:'allstops',minzoom:15,paint:{'circle-color':'#fff','circle-stroke-color':'#2442b8','circle-stroke-width':3,'circle-radius':6}});
+    map.on('click','allstops',e=>{const f=e.features&&e.features[0];if(f)stopSheet(f.properties.i)});
+    map.on('mouseenter','allstops',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','allstops',()=>map.getCanvas().style.cursor='')}
+  map.setLayoutProperty('allstops','visibility',MODES.bus?'visible':'none')}
+
+// ---- ป๊อปอัปป้าย: สายที่ผ่าน + ทิศทาง ----
+function stopSheet(i){
+  const s=BS.S[i],grp=stopGroup(i),rows=new Map(),t=now();
+  grp.forEach(j=>BS.S[j].R.forEach(([g,d,pos])=>{const k=g.key+'|'+d;if(!rows.has(k))rows.set(k,{g,d,pos,j})}));
+  const L=[...rows.values()].filter(r=>r.pos<r.g.q[r.d].length-1).sort((a,b)=>refCmp(a.g.ref,b.g.ref));
+  const el=document.createElement('div');el.className='pp ps';
+  const mn=v=>v==null?'':v<60?' · กำลังมา':' · ≈ '+Math.round(v/60)+' นาที';
+  el.innerHTML=`<div class="psh"><small>ป้ายรถเมล์</small><b>${esc(s.n)}</b></div><div class="psl">`+(L.length?L.map(r=>{
+      const sel=XSEL.find(x=>x.key===r.g.key);let eta='';if(sel&&sel.sim){const st=sel.sim.stops.find(z=>dM({lat:z.c[1],lng:z.c[0]},BS.S[r.j])<45);const e=st&&busEta(sel,st,t);if(e)eta=mn(Math.min(e[0],e[1]))}
+      return`<button class="psr${sel?' on':''}" data-k="${esc(r.g.key)}" style="${sel?'--c:'+sel.color:''}"><b>${esc(r.g.ref)}</b><span>${esc(dirName(r.g,r.d))}<small>${esc(r.g.opc)}${eta}</small></span></button>`}).join('')
+    :'<p class="hint">ไม่มีข้อมูลสายที่จอดป้ายนี้</p>')+`</div><div class="psa"><button data-ab="A">ไปจากป้ายนี้</button><button data-ab="B">ไปป้ายนี้</button></div><small class="pn">ตำแหน่งรถเมล์บนแผนที่เป็นค่าจำลอง</small>`;
+  el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{addX(b.dataset.k);b.classList.toggle('on')});
+  el.querySelectorAll('[data-ab]').forEach(b=>b.onclick=()=>{const w=b.dataset.ab;BSEL[w]=i;$('b'+w).value=s.n;$('bsr').scrollIntoView({behavior:'smooth',block:'center'});if(BSEL.A!=null&&BSEL.B!=null)busSearch()});
+  new mapboxgl.Popup({closeButton:true,offset:12,maxWidth:'320px'}).setLngLat([s.lng,s.lat]).setDOMContent(el).addTo(map)}
+
+// ---- ค้นหาป้ายต่อป้าย: สายตรง + ต่อรถ 1 ครั้ง ----
+const MIN_PER_STOP=1.6,XFER_MIN=8,WALK_MPM=75;
+function endSet(w){const v=$('b'+w).value.trim();let base=[];
+  if(BSEL[w]!=null&&BS.S[BSEL[w]].n===v)base=stopGroup(BSEL[w]);else base=BS.S.filter(s=>s.n===v).map(s=>s.i);
+  const M=new Map();base.forEach(i=>{const s=BS.S[i];BS.near(s.lat,s.lng,250).forEach(([j,d])=>{if(!M.has(j)||M.get(j)>d)M.set(j,d)})});return{M,base}}
+function planBus(A,B){
+  const RD=[];XCAT.list.forEach(g=>(g.q||[]).forEach((q,d)=>{const nb=new Array(q.length+1).fill(-1);for(let k=q.length-1;k>=0;k--)nb[k]=B.has(q[k])?k:nb[k+1];RD.push({g,d,q,nb})}));
+  const opts=[];
+  // สายตรง
+  RD.forEach(rd=>{rd.q.forEach((sid,k)=>{if(!A.has(sid))return;const e=rd.nb[k+1];if(e<0)return;const n=e-k;
+    opts.push({legs:[{rd,a:k,b:e}],t:n*MIN_PER_STOP+(A.get(sid)+B.get(rd.q[e]))/WALK_MPM,x:0})})});
+  // ต่อรถ 1 ครั้ง: ป้ายที่ขึ้นสายที่สองแล้วไปถึงปลายทางได้
+  const T=new Map();RD.forEach(rd=>rd.q.forEach((sid,p)=>{const e=rd.nb[p+1];if(e<0)return;const L=T.get(sid)||[];L.push({rd,p,e});T.set(sid,L)}));
+  const nearC=new Map(),nearOf=sid=>{if(!nearC.has(sid)){const s=BS.S[sid];nearC.set(sid,BS.near(s.lat,s.lng,150))}return nearC.get(sid)};
+  RD.forEach(r1=>r1.q.forEach((sid,k)=>{if(!A.has(sid))return;
+    for(let m=k+1;m<r1.q.length;m++)nearOf(r1.q[m]).forEach(([t,wd])=>(T.get(t)||[]).forEach(o=>{if(o.rd.g===r1.g)return;
+      const tt=(m-k+o.e-o.p)*MIN_PER_STOP+XFER_MIN+(A.get(sid)+wd+B.get(o.rd.q[o.e]))/WALK_MPM;
+      opts.push({legs:[{rd:r1,a:k,b:m},{rd:o.rd,a:o.p,b:o.e,walk:wd}],t:tt,x:1})}))}));
+  const best=new Map();opts.forEach(o=>{const k=o.legs.map(l=>l.rd.g.key).join('>');if(!best.has(k)||best.get(k).t>o.t)best.set(k,o)});
+  const L=[...best.values()].sort((a,b)=>a.t-b.t);const fastest=L.length?L[0].t:0;
+  return L.filter(o=>o.x===0||o.t<=fastest+40).slice(0,10)}
+async function busSearch(){
+  const R=$('bRes');R.innerHTML='<p class="hint">กำลังค้นหา…</p>';
+  if(!await loadStops()){R.innerHTML='<p class="hint">ต้องมีไฟล์ข้อมูลรถเมล์ในเว็บก่อน (รัน bus.yml บน GitHub)</p>';return}
+  const A=endSet('A'),B=endSet('B');
+  if(!A.base.length||!B.base.length){R.innerHTML='<p class="hint">ไม่พบชื่อป้าย ลองเลือกจากรายการ หรือแตะป้ายบนแผนที่แล้วกด "ไปจากป้ายนี้" / "ไปป้ายนี้"</p>';return}
+  const L=planBus(A.M,B.M);
+  if(!L.length){R.innerHTML='<p class="hint">ไม่พบสายตรงหรือต่อรถ 1 ครั้งระหว่างสองป้ายนี้</p>';return}
+  const nm=(rd,k)=>BS.S[rd.q[k]].n;
+  R.innerHTML=`<p class="hint">พบ ${L.length} วิธี (เวลาประมาณ ไม่รวมรถติดและเวลารอรถ)</p>`+L.map((o,i)=>`<div class="bo"><div class="boh"><b>≈ ${Math.round(o.t)} นาที</b><span>${o.x?'ต่อรถ 1 ครั้ง':'สายตรง'}</span></div>`+
+    o.legs.map((l,j)=>(l.walk>20?`<div class="bow">เดิน ${Math.round(l.walk)} ม. ไปป้าย${esc(nm(l.rd,l.a))}</div>`:'')+`<div class="bol"><span class="bref">${esc(l.rd.g.ref)}</span><div>ขึ้นที่ <b>${esc(nm(l.rd,l.a))}</b><br>ลงที่ <b>${esc(nm(l.rd,l.b))}</b> <small>(${l.b-l.a} ป้าย · ${esc(dirName(l.rd.g,l.rd.d))})</small></div></div>`).join('')+
+    `<button class="clear" data-o="${i}">ดูบนแผนที่</button></div>`).join('');
+  R.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>showOpt(L[+b.dataset.o]))}
+let OPTMK=[];
+async function showOpt(o){OPTMK.forEach(m=>m.remove());OPTMK=[];if(!MODES.bus)setMode('bus',true);
+  for(const l of o.legs)if(!XSEL.some(x=>x.key===l.rd.g.key))await addX(l.rd.g.key);
+  const bb=new mapboxgl.LngLatBounds();
+  o.legs.forEach((l,j)=>[[l.a,j?'ต่อ':'ขึ้น'],[l.b,j===o.legs.length-1?'ลง':'']].forEach(([k,t])=>{if(!t)return;const s=BS.S[l.rd.q[k]];bb.extend([s.lng,s.lat]);
+    const e=document.createElement('div');e.className='bpin';e.textContent=t+' '+l.rd.g.ref;OPTMK.push(new mapboxgl.Marker({element:e,anchor:'bottom'}).setLngLat([s.lng,s.lat]).addTo(map))}));
+  map.fitBounds(bb,{padding:90,maxZoom:16,pitch:40})}
 
 // ===== แผงข้อมูล =====
 function select(s){selSt=s;Object.values(STM).forEach(o=>o.els.forEach(e=>e.classList.remove('sel')));STM[s].els.forEach(e=>e.classList.add('sel'));drawStn();map.easeTo({center:[LL[s].lng,LL[s].lat],zoom:Math.max(map.getZoom(),16),pitch:60})}
