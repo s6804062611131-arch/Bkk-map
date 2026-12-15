@@ -22,6 +22,25 @@ aside{overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px;bac
 .card{background:#fff;border:1px solid #e2e3dd;border-radius:14px;padding:14px}
 h1{font-size:20px;margin:0}h2{font-size:18px;margin:0 0 6px}
 .clock{color:#5f6670;font-size:13px}
+.mt{font-weight:700;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:40px;border:1px solid #e2e3dd;border-radius:20px;background:#fff;font:inherit;font-weight:600;padding:0 14px;cursor:pointer}
+.chips button.on{background:var(--c,#15181d);border-color:var(--c,#15181d);color:#fff}
+.chips.sm button{min-height:34px;font-size:13px;font-weight:500;padding:0 11px}
+.chips.sm:empty{display:none}
+.ft{font-size:12px;color:#5f6670;margin:10px 0 4px}
+.xq{width:100%;min-height:44px;border:1px solid #e2e3dd;border-radius:10px;padding:0 12px;font:inherit;font-size:16px;margin-top:10px}
+.xlist{display:flex;flex-direction:column;gap:4px;margin-top:10px;max-height:46vh;overflow:auto}
+.xrow{display:flex;gap:10px;align-items:center;text-align:left;border:1px solid #e2e3dd;border-radius:10px;background:#fff;font:inherit;padding:6px 10px;cursor:pointer;min-height:48px}
+.xrow b{min-width:52px;text-align:center;border-radius:8px;padding:2px 6px;background:#f4f4f0;font-size:14px}
+.xrow.on{border-color:var(--c);box-shadow:inset 4px 0 0 var(--c)}.xrow.on b{background:var(--c);color:#fff}
+.xrow span{display:flex;flex-direction:column;font-size:13.5px;line-height:1.35}.xrow small{color:#5f6670;font-size:12px}
+.xsel{display:flex;flex-direction:column;gap:6px;margin-top:8px}.xsel:empty{display:none}
+.xchip{display:flex;align-items:center;gap:8px;border-left:5px solid var(--c);background:#f4f4f0;border-radius:8px;padding:4px 6px 4px 8px;font-size:13px}
+.xchip.off{opacity:.45}.xchip b{color:var(--c);font-size:15px}.xchip span{flex:1}.xchip a{color:#2563eb;font-size:12.5px}
+.xchip button{border:0;background:none;font-size:16px;min-width:32px;min-height:32px;cursor:pointer}
+body.norail .st,body.norail .badge2{display:none}
+.ov3{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}.ov3 .badge2{position:absolute;transform:translate(-50%,-100%)}
 .rl{border:1px solid #e2e3dd;background:#fff;border-radius:8px;font:inherit;font-size:12px;padding:1px 8px;cursor:pointer}
 form{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;margin-top:10px}
 form input{min-height:44px;border:1px solid #e2e3dd;border-radius:10px;padding:0 12px;font:inherit;font-size:16px}
@@ -59,6 +78,18 @@ body[data-z=near] .tr span{display:block}
       <form id="pf"><input id="fA" list="dl" placeholder="สถานีต้นทาง" autocomplete="off"><button type="button" class="swap" id="swap" aria-label="สลับ">⇅</button>
         <input id="fB" list="dl" placeholder="สถานีปลายทาง" autocomplete="off"><button class="go">หาเส้นทาง</button></form>
       <p id="err" hidden></p><datalist id="dl"></datalist></div>
+    <div class="card"><div class="mt">อยากเดินทางด้วย</div>
+      <div class="chips" id="mchips"><button data-m="rail" class="on">รถไฟฟ้า</button><button data-m="bus">รถเมล์</button><button data-m="boat">เรือ</button></div>
+      <p class="hint" id="xnote" hidden></p>
+      <div id="xsel" class="xsel"></div>
+      <div id="xbrowse" hidden>
+        <div class="chips sm" id="xtabs"></div>
+        <input id="xq" class="xq" placeholder="ค้นหาเลขสาย หรือชื่อ เช่น 8, สยาม" autocomplete="off">
+        <div class="ft">หมวด</div><div class="chips sm" id="xcats"></div>
+        <div class="ft" id="xopt">ผู้ให้บริการ</div><div class="chips sm" id="xops"></div>
+        <div id="xlist" class="xlist"></div>
+        <p class="hint">ข้อมูลสายจาก OpenStreetMap อาจไม่ครบหรือไม่อัปเดต ดูรายละเอียดป้ายเพิ่มได้ที่ transitbangkok.com</p>
+      </div></div>
     <div class="card" id="res" hidden></div>
     <div class="card" id="stn"><p class="hint">แตะสถานีบนแผนที่เพื่อดูเวลารถขบวนถัดไป</p></div>
   </aside>
@@ -308,38 +339,234 @@ function rect(lat,lng,len,wid,ux,uy){const [kx,ky]=M2D(lat,1),px=-uy,py=ux,c=[];
 function dirAt(sp,s,w=12){const a=atLL(sp,s-w),b=atLL(sp,s+w),dx=(b.lng-a.lng)*111320*Math.cos(a.lat*Math.PI/180),dy=(b.lat-a.lat)*111320,l=Math.hypot(dx,dy)||1;return[dx/l,dy/l]}
 const FC=f=>({type:'FeatureCollection',features:f});
 function staticData(){
-  const lines=[],deck=[],pillars=[],plats=[];
-  LINES.forEach(L=>{const sp=SPL[L.id];lines.push({type:'Feature',properties:{id:L.id,color:L.c,el:L.el},geometry:{type:'LineString',coordinates:sp.pts.map(p=>[p.lng,p.lat])}});
-    if(!L.el)return;const tot=sp.cum[sp.cum.length-1];
-    // ทางยกระดับ: ทีละช่วง 25 ม. กว้าง 10 ม.
-    for(let s=0;s<tot;s+=25){const e=Math.min(tot,s+25),m=atLL(sp,(s+e)/2),[ux,uy]=dirAt(sp,(s+e)/2);deck.push({type:'Feature',properties:{color:L.c,id:L.id},geometry:{type:'Polygon',coordinates:[rect(m.lat,m.lng,e-s+.6,10,ux,uy)]}})}
-    for(let s=20;s<tot;s+=40){const m=atLL(sp,s),[ux,uy]=dirAt(sp,s);pillars.push({type:'Feature',properties:{id:L.id},geometry:{type:'Polygon',coordinates:[rect(m.lat,m.lng,2.2,2.2,ux,uy)]}})}
-    L.st.forEach((x,i)=>{const s=sp.cum[sp.idx[i]],m=atLL(sp,s),[ux,uy]=dirAt(sp,s,70);
-      [-1,1].forEach(k=>{const [kx,ky]=M2D(m.lat,1),ox=-uy*k*9.6,oy=ux*k*9.6;plats.push({type:'Feature',properties:{color:L.c,id:L.id,part:'plat'},geometry:{type:'Polygon',coordinates:[rect(m.lat+oy*ky,m.lng+ox*kx,140,9,ux,uy)]}})});
-      plats.push({type:'Feature',properties:{color:L.c,id:L.id,part:'roof'},geometry:{type:'Polygon',coordinates:[rect(m.lat,m.lng,130,22,ux,uy)]}})})});
-  return{lines:FC(lines),deck:FC(deck),pillars:FC(pillars),plats:FC(plats)}}
+  const lines=LINES.map(L=>({type:'Feature',properties:{id:L.id,color:L.c,el:L.el},geometry:{type:'LineString',coordinates:SPL[L.id].pts.map(p=>[p.lng,p.lat])}}));
+  return{lines:FC(lines)}}
+
+// ===== โมเดล 3 มิติ: ทางยกระดับ ตอม่อ สถานี ป้าย และขบวนรถ (WebGL custom layer) =====
+const R3={on:true,dim:null,chunks:null,err:null};
+const HEX=(h,a=1)=>{h=h.replace('#','');return[parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255,a]};
+const MX=lng=>(180+lng)/360,MY=lat=>(180-(180/Math.PI)*Math.log(Math.tan(Math.PI/4+lat*Math.PI/360)))/360;
+const O3={lat:13.76,lng:100.55},O3x=MX(O3.lng),O3y=MY(O3.lat),S3=1/(2*Math.PI*6371008.8*Math.cos(O3.lat*Math.PI/180));
+const L3=(lat,lng)=>[(MX(lng)-O3x)/S3,-(MY(lat)-O3y)/S3]; // เมตร ตะวันออก/เหนือ จากจุดอ้างอิง
+const C3={grey:HEX('#a9aeb6'),dgrey:HEX('#7d838c'),light:HEX('#e5e7ea'),plat:HEX('#dfe1e4'),yel:HEX('#f2c200'),rail:HEX('#8a9099'),bed:HEX('#6f747c'),
+  pil:HEX('#b9bdc4'),glass:HEX('#6f8196'),body:HEX('#eef0f2'),under:HEX('#3a3e46'),bogie:HEX('#2a2d33'),win:HEX('#1d2738'),door:HEX('#c3c8cf'),roof:HEX('#d4d8de'),equip:HEX('#9aa0a8'),
+  LINE:[-1,0,0,1],LINE2:[-2,0,0,1]};
+const OPN={bts:'BTS',gold:'BTS',mrt:'MRT',mrtp:'MRT',yel:'MRT',pink:'MRT',arl:'ARL',red:'SRT'};
+
+// ---- ตัวช่วยสร้าง mesh (10 float ต่อจุด: xyz, normal, rgba) ----
+class Mesh{constructor(){this.a=[]}
+  v(p,n,c){this.a.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2],c[3])}
+  quad(p0,p1,p2,p3,n,c){this.v(p0,n,c);this.v(p1,n,c);this.v(p2,n,c);this.v(p0,n,c);this.v(p2,n,c);this.v(p3,n,c)}}
+const FR=(x,y,dx,dy)=>({x,y,dx,dy}),ID=FR(0,0,1,0);
+const fw=(F,lx,ly,lz)=>[F.x+lx*F.dx-ly*F.dy,F.y+lx*F.dy+ly*F.dx,lz];
+const fn=(F,nx,ny,nz)=>[nx*F.dx-ny*F.dy,nx*F.dy+ny*F.dx,nz];
+function box(M,F,x0,x1,y0,y1,z0,z1,c,skip=''){
+  const p=(x,y,z)=>fw(F,x,y,z);
+  if(!skip.includes('t'))M.quad(p(x0,y0,z1),p(x1,y0,z1),p(x1,y1,z1),p(x0,y1,z1),fn(F,0,0,1),c);
+  if(!skip.includes('b'))M.quad(p(x0,y0,z0),p(x0,y1,z0),p(x1,y1,z0),p(x1,y0,z0),fn(F,0,0,-1),c);
+  M.quad(p(x0,y0,z0),p(x1,y0,z0),p(x1,y0,z1),p(x0,y0,z1),fn(F,0,-1,0),c);
+  M.quad(p(x1,y1,z0),p(x0,y1,z0),p(x0,y1,z1),p(x1,y1,z1),fn(F,0,1,0),c);
+  M.quad(p(x1,y0,z0),p(x1,y1,z0),p(x1,y1,z1),p(x1,y0,z1),fn(F,1,0,0),c);
+  M.quad(p(x0,y1,z0),p(x0,y0,z0),p(x0,y0,z1),p(x0,y1,z1),fn(F,-1,0,0),c)}
+// แผ่นป้าย (xyz + uv)
+function signQuad(S,F,x0,x1,y,z0,z1,uv,face){const [u0,v0,u1,v1]=uv,p=(x,z)=>fw(F,x,y,z);
+  const a=face>0?[x1,x0]:[x0,x1];S.push(...p(a[0],z0),u0,v1,...p(a[1],z0),u1,v1,...p(a[1],z1),u1,v0,...p(a[0],z0),u0,v1,...p(a[1],z1),u1,v0,...p(a[0],z1),u0,v0)}
+
+// ---- ขบวนรถ 1 ตู้ (ยาว 20 ม. กว้าง 3.1 ม.) ----
+function carMesh(){const M=new Mesh(),c=C3;
+  box(M,ID,-9.6,9.6,-1.3,1.3,.3,.95,c.under);
+  [-6.6,6.6].forEach(x=>box(M,ID,x-1.3,x+1.3,-1.2,1.2,0,.6,c.bogie));
+  box(M,ID,-10,10,-1.55,1.55,.95,1.55,c.body,'b');
+  box(M,ID,-10.01,10.01,-1.56,1.56,1.55,1.95,c.LINE,'tb');
+  box(M,ID,-10,10,-1.55,1.55,1.95,2.9,c.body,'tb');
+  box(M,ID,-10,10,-1.55,1.55,2.9,3.45,c.body,'b');
+  box(M,ID,-9.9,9.9,-1.38,1.38,3.45,3.72,c.roof,'b');
+  [-5,5].forEach(x=>box(M,ID,x-1.8,x+1.8,-.8,.8,3.72,3.98,c.equip,'b'));
+  box(M,ID,-10.02,10.02,-1.4,1.4,3.38,3.46,c.LINE2,'b');
+  [-1,1].forEach(s=>{const y=s*1.562,n=[0,s,0];
+    const q=(x0,x1,z0,z1,col)=>M.quad([x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1],n,col);
+    [-7.4,-2.5,2.5,7.4].forEach(x=>{q(x-.7,x+.7,.98,2.85,c.door);q(x-.45,x+.45,1.98,2.7,c.win)});
+    [[-9.6,-8.3],[-6.5,-3.4],[-1.6,1.6],[3.4,6.5],[8.3,9.6]].forEach(([a,b])=>q(a,b,1.98,2.75,c.win))});
+  [-1,1].forEach(s=>{const x=s*10.012;M.quad([x,-1.15,1.95],[x,1.15,1.95],[x,1.15,2.85],[x,-1.15,2.85],[s,0,0],c.win)});
+  return new Float32Array(M.a)}
+// ---- ตอม่อตัว T ----
+function pillarMesh(){const M=new Mesh();box(M,ID,-.9,.9,-1.2,1.2,0,9.4,C3.pil,'b');box(M,ID,-1.25,1.25,-3.9,3.9,9.4,10.6,C3.pil,'');return new Float32Array(M.a)}
+
+// ---- เส้นทางยกระดับ: สุ่มจุดทุก 8 ม. ----
+function sampleLine(L){const sp=SPL[L.id],P=sp.pts.map(p=>L3(p.lat,p.lng)),cum=[0];
+  for(let i=1;i<P.length;i++)cum.push(cum[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
+  const tot=cum[cum.length-1],at=s=>{s=Math.max(0,Math.min(tot,s));let lo=0,hi=cum.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(cum[m]<=s)lo=m;else hi=m}
+    const f=(s-cum[lo])/((cum[hi]-cum[lo])||1);return[P[lo][0]+(P[hi][0]-P[lo][0])*f,P[lo][1]+(P[hi][1]-P[lo][1])*f]};
+  const S=[],n=Math.max(2,Math.ceil(tot/8));
+  for(let k=0;k<=n;k++){const s=tot*k/n,a=at(s-10),b=at(s+10),dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;S.push({p:at(s),n:[-dy/l,dx/l],s:s/tot*sp.cum[sp.cum.length-1]})}
+  return S}
+// หน้าตัดทางยกระดับ [ซ้าย, ขวา, ล่าง, บน, สี, ไม่วาดด้าน]
+const DECK=[[-4.6,4.6,10.6,12.2,C3.grey,'t'],[-5.05,-4.6,11.5,12.45,C3.LINE,''],[4.6,5.05,11.5,12.45,C3.LINE,''],[-5.05,-4.7,12.45,13.25,C3.light,'b'],[4.7,5.05,12.45,13.25,C3.light,'b'],
+  [-4.6,4.6,12.2,12.36,C3.bed,'b'],...[-2.72,-1.28,1.28,2.72].map(o=>[o-.05,o+.05,12.36,12.55,C3.rail,'b'])];
+function sweep(M,S,k0,k1){
+  for(let k=k0;k<k1;k++){const A=S[k],B=S[k+1];
+    const P=(Q,o,z)=>[Q.p[0]+Q.n[0]*o,Q.p[1]+Q.n[1]*o,z];
+    DECK.forEach(([o0,o1,z0,z1,c,sk])=>{
+      if(!sk.includes('t'))M.quad(P(A,o0,z1),P(A,o1,z1),P(B,o1,z1),P(B,o0,z1),[0,0,1],c);
+      if(!sk.includes('b'))M.quad(P(A,o0,z0),P(B,o0,z0),P(B,o1,z0),P(A,o1,z0),[0,0,-1],c);
+      M.quad(P(A,o0,z0),P(A,o0,z1),P(B,o0,z1),P(B,o0,z0),[-A.n[0],-A.n[1],0],c);
+      M.quad(P(A,o1,z0),P(B,o1,z0),P(B,o1,z1),P(A,o1,z1),[A.n[0],A.n[1],0],c)})}}
+
+// ---- สถานี ----
+function elevStation(M,T,S,F,L,sign){const A=75,lc=C3.LINE;
+  for(let x=-60;x<=60;x+=20)[-5.5,5.5].forEach(y=>box(M,F,x-.8,x+.8,y-.8,y+.8,0,6,C3.pil,'tb'));
+  box(M,F,-62,62,-8.5,8.5,6,10.4,C3.grey);
+  [-1,1].forEach(s=>box(M,F,-60,60,s*8.5-.06,s*8.5+.06,7.4,9.3,C3.glass,'tb'));
+  box(M,F,-A,A,-11,11,10.4,12.18,C3.dgrey,'t');
+  [-1,1].forEach(s=>{const y0=s>0?10.95:-11.3,y1=s>0?11.3:-10.95;box(M,F,-A,A,y0,y1,10.5,12.9,lc);
+    const p0=s>0?5.1:-10.8,p1=s>0?10.8:-5.1;box(M,F,-A+3,A-3,p0,p1,12.18,13.35,C3.plat,'b');
+    const e0=s>0?5.12:-5.55,e1=s>0?5.55:-5.12;box(M,F,-A+4,A-4,e0,e1,13.35,13.38,C3.yel,'b');
+    const w0=s>0?10.8:-11.1,w1=s>0?11.1:-10.8;box(M,F,-A+3,A-3,w0,w1,13.35,14.6,C3.light,'b');
+    for(let x=-60;x<=60;x+=24)box(M,F,x-.25,x+.25,s*10.95-.25,s*10.95+.25,14.6,17.4,C3.light,'b');
+    box(M,F,-8.2,8.2,s>0?11.3:-11.42,s>0?11.42:-11.3,10.55,12.85,C3.light,'b');signQuad(S,F,-7.8,7.8,s*11.44,10.6,12.8,sign,s)});
+  // หลังคาโค้งโปร่งแสง
+  const N=14,rz=y=>15.6+3.4*Math.cos(Math.PI*y/26);
+  for(let i=0;i<N;i++){const y0=-12+24*i/N,y1=-12+24*(i+1)/N,ny=-(rz(y1)-rz(y0)),nz=(y1-y0),l=Math.hypot(ny,nz);
+    T.quad(fw(F,-A-4,y0,rz(y0)),fw(F,A+4,y0,rz(y0)),fw(F,A+4,y1,rz(y1)),fw(F,-A-4,y1,rz(y1)),fn(F,0,ny/l,nz/l),[-1,0,0,.34])}
+  [-1,1].forEach(s=>box(M,F,-A-4,A+4,s*12-.18,s*12+.18,15.4,15.75,C3.LINE2))}
+function ugStation(M,S,F,sign){
+  box(M,F,-34,34,13,31,0,.28,HEX('#c3c7cd'),'b');
+  box(M,F,-7,7,18,26,.28,3.4,HEX('#8c929b'),'b');
+  box(M,F,-6.4,6.4,17.94,18,.6,2.9,C3.glass,'b');
+  box(M,F,-8.6,8.6,16.8,27.2,3.4,3.85,HEX('#d9dce1'),'b');
+  box(M,F,-8.62,8.62,16.7,16.9,3.3,3.9,C3.LINE,'b');
+  box(M,F,-6.4,6.4,16.5,16.7,1.9,3.35,HEX('#1b2a4a'),'b');signQuad(S,F,-6.2,6.2,16.48,1.95,3.3,sign,-1);signQuad(S,F,-6.2,6.2,27.24,1.95,3.3,sign,1)}
+
+// ---- ป้ายชื่อ (atlas) ----
+const SG={W:2048,H:2048,cw:384,ch:64,map:{},n:0,cv:null,tex:null,dirty:[]};
+function signUV(name,L,ug){const k=name+'|'+(ug?1:0)+'|'+L.id;if(SG.map[k])return SG.map[k];
+  const cols=Math.floor(SG.W/SG.cw),rows=Math.floor(SG.H/SG.ch),i=SG.n++%(cols*rows),cx=(i%cols)*SG.cw,cy=Math.floor(i/cols)*SG.ch;
+  const c=document.createElement('canvas');c.width=SG.cw;c.height=SG.ch;const g=c.getContext('2d');
+  const bg=ug?'#1b2a4a':'#ffffff',fg=ug?'#ffffff':'#15181d';g.fillStyle=bg;g.fillRect(0,0,SG.cw,SG.ch);
+  g.fillStyle=ug?'#ffffff':L.c;g.beginPath();g.arc(34,32,22,0,7);g.fill();
+  g.fillStyle=ug?'#1b2a4a':'#fff';g.font='700 15px "IBM Plex Sans Thai",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ug?'M':OPN[L.g]||'',34,33);
+  g.textAlign='left';g.fillStyle=fg;let fs=30;g.font=`700 ${fs}px "IBM Plex Sans Thai",sans-serif`;while(g.measureText(name).width>SG.cw-80&&fs>14){fs-=2;g.font=`700 ${fs}px "IBM Plex Sans Thai",sans-serif`}
+  g.fillText(name,66,27);g.font='500 13px "IBM Plex Sans Thai",sans-serif';g.fillStyle=ug?'#c9d3e6':'#5f6670';g.fillText(L.n,67,51);
+  g.fillStyle=L.c;g.fillRect(0,SG.ch-4,SG.cw,4);
+  SG.dirty.push([c,cx,cy]);const uv=[cx/SG.W,cy/SG.H,(cx+SG.cw)/SG.W,(cy+SG.ch)/SG.H];SG.map[k]=uv;return uv}
+
+// ---- แบ่งเป็นก้อน (สร้างเมื่อเข้าใกล้เท่านั้น) ----
+function plan3d(){const out=[],done=new Set();
+  LINES.forEach(L=>{const sp=SPL[L.id],S=L.el?sampleLine(L):null,stn=[],all=[];
+    L.st.forEach((name,i)=>{const s=sp.cum[sp.idx[i]];all.push({s});const k=name+'|'+L.el;if(done.has(k))return;done.add(k);
+      const m=atLL(sp,s),[ux,uy]=dirAt(sp,s,70),p=L3(m.lat,m.lng);stn.push({name,s,p,dx:ux,dy:uy})});
+    if(S){const K=150;for(let k0=0;k0<S.length-1;k0+=K){const k1=Math.min(S.length-1,k0+K),mid=S[(k0+k1)>>1].p;let r=0;for(let k=k0;k<=k1;k+=10)r=Math.max(r,Math.hypot(S[k].p[0]-mid[0],S[k].p[1]-mid[1]));
+        const s0=S[k0].s,s1=S[k1].s;out.push({L,S,k0,k1,c:mid,r:r+80,st:stn.filter(o=>o.s>=s0&&(o.s<s1||k1===S.length-1)),stAll:all})}}
+    else stn.forEach(o=>out.push({L,S:null,c:o.p,r:60,st:[o],stAll:all}))});
+  return out}
+function build3d(ch){const M=new Mesh(),T=new Mesh(),Sg=[],I=[],L=ch.L;
+  if(ch.S){sweep(M,ch.S,ch.k0,ch.k1);
+    for(let k=ch.k0;k<ch.k1;k+=4){const q=ch.S[k];if(ch.stAll.some(o=>Math.abs(o.s-q.s)<85))continue;I.push(q.p[0],q.p[1],0,q.n[1],-q.n[0],0,0,0)}}
+  ch.st.forEach(o=>{const F=FR(o.p[0],o.p[1],o.dx,o.dy),uv=signUV(o.name,L,!L.el);if(L.el)elevStation(M,T,Sg,F,L,uv);else ugStation(M,Sg,F,uv)});
+  return{o:new Float32Array(M.a),t:new Float32Array(T.a),s:new Float32Array(Sg),i:new Float32Array(I)}}
+
+// ---- WebGL ----
+const VS=`#version 300 es
+layout(location=0) in vec3 a_p;layout(location=1) in vec3 a_n;layout(location=2) in vec4 a_c;
+layout(location=3) in vec3 i_p;layout(location=4) in vec2 i_d;layout(location=5) in vec3 i_c;
+uniform mat4 u_m;uniform float u_inst;uniform vec3 u_lc;out vec3 v_n;out vec4 v_c;
+void main(){vec3 p=a_p,n=a_n;vec3 lc=u_lc;
+  if(u_inst>.5){vec2 q=vec2(-i_d.y,i_d.x);p=vec3(i_p.xy+a_p.x*i_d+a_p.y*q,i_p.z+a_p.z);n=vec3(a_n.x*i_d+a_n.y*q,a_n.z);lc=i_c;}
+  vec4 c=a_c;if(c.r<-.5)c=vec4(lc*(c.r<-1.5?.72:1.),c.a);v_n=n;v_c=c;gl_Position=u_m*vec4(p,1.);}`;
+const FS=`#version 300 es
+precision highp float;in vec3 v_n;in vec4 v_c;uniform float u_fade;out vec4 o;
+void main(){vec3 n=normalize(v_n);vec3 L=normalize(vec3(-.35,.55,.76));float d=max(dot(n,L),0.);
+  vec3 c=v_c.rgb*(.58+.36*d+.08*max(n.z,0.));c=mix(c,vec3(.9,.91,.92),u_fade);float a=v_c.a;o=vec4(c*a,a);}`;
+const VS2=`#version 300 es
+layout(location=0) in vec3 a_p;layout(location=1) in vec2 a_t;uniform mat4 u_m;out vec2 v_t;void main(){v_t=a_t;gl_Position=u_m*vec4(a_p,1.);}`;
+const FS2=`#version 300 es
+precision highp float;in vec2 v_t;uniform sampler2D u_t;uniform float u_fade;out vec4 o;void main(){vec4 c=texture(u_t,v_t);o=c*(1.-u_fade*.6);}`;
+function mul4(a,b){const o=new Float64Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[i+4*k]*b[k+4*j];o[i+4*j]=s}return o}
+const MODEL3=[S3,0,0,0,0,-S3,0,0,0,0,S3,0,O3x,O3y,0,1];
+const CARS3={bs:4,bl:4,gd:2,mb:6,mp:3,ar:4,rd:6,rl:4,yl:4,pk:4};
+const rail3d={id:'rail3d',type:'custom',renderingMode:'3d',
+  onAdd(m,gl){this.m=m;this.gl=gl;
+    const mk=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x};
+    const pr=(v,f)=>{const p=gl.createProgram();gl.attachShader(p,mk(gl.VERTEX_SHADER,v));gl.attachShader(p,mk(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));return p};
+    this.P=pr(VS,FS);this.P2=pr(VS2,FS2);
+    this.U={m:gl.getUniformLocation(this.P,'u_m'),inst:gl.getUniformLocation(this.P,'u_inst'),lc:gl.getUniformLocation(this.P,'u_lc'),fade:gl.getUniformLocation(this.P,'u_fade'),
+      m2:gl.getUniformLocation(this.P2,'u_m'),t2:gl.getUniformLocation(this.P2,'u_t'),fade2:gl.getUniformLocation(this.P2,'u_fade')};
+    this.car=this.meshVAO(carMesh(),true);this.pil=this.meshVAO(pillarMesh(),true);
+    SG.cv=null;SG.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,SG.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SG.W,SG.H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    this.ov=document.createElement('div');this.ov.className='ov3';m.getContainer().append(this.ov);this.bp=[];
+    gl.bindVertexArray(null)},
+  // ป้ายเวลาเหนือขบวนรถ (คำนวณตำแหน่งบนจอจากโมเดล 3 มิติ)
+  badges(M64,heads,show){const W=this.m.getCanvas().clientWidth,H=this.m.getCanvas().clientHeight,used=show?heads.slice(0,8):[];
+    used.forEach((h,i)=>{let e=this.bp[i];if(!e){e=document.createElement('div');e.className='badge2';this.ov.append(e);this.bp[i]=e}
+      const x=h.x,y=h.y,z=17.6,cx=M64[0]*x+M64[4]*y+M64[8]*z+M64[12],cy=M64[1]*x+M64[5]*y+M64[9]*z+M64[13],w=M64[3]*x+M64[7]*y+M64[11]*z+M64[15];
+      if(w<=0){e.style.display='none';return}e.style.display='';e.style.left=((cx/w*.5+.5)*W).toFixed(1)+'px';e.style.top=((1-(cy/w*.5+.5))*H).toFixed(1)+'px';
+      const t=(h.tr.mins<1?'กำลังเข้า':'≈ '+h.tr.mins+' นาที')+' → '+h.tr.next;if(e.textContent!==t)e.textContent=t});
+    for(let i=used.length;i<this.bp.length;i++)this.bp[i].style.display='none'},
+  // VAO ของ mesh (+ buffer สำหรับ instance)
+  meshVAO(data,inst){const gl=this.gl,vao=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+    [[0,3,0],[1,3,12],[2,4,24]].forEach(([l,n,o])=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,40,o)});
+    const r={vao,n:data.length/10,buf:b};
+    if(inst){r.ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,r.ib);[[3,3,0],[4,2,12],[5,3,20]].forEach(([l,n,o])=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,32,o);gl.vertexAttribDivisor(l,1)})}
+    else[3,4,5].forEach(l=>gl.disableVertexAttribArray(l));
+    gl.bindVertexArray(null);return r},
+  signVAO(data){const gl=this.gl,vao=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,20,12);gl.bindVertexArray(null);return{vao,n:data.length/5,buf:b}},
+  reset(){const gl=this.gl;if(R3.chunks&&gl)R3.chunks.forEach(c=>{if(c.g)['o','t','s'].forEach(k=>c.g[k]&&(gl.deleteBuffer(c.g[k].buf),gl.deleteVertexArray(c.g[k].vao)))});R3.chunks=null;if(this.m)this.m.triggerRepaint()},
+  render(gl,matrix){
+    try{
+    const m=this.m,z=m.getZoom();if(!R3.on||z<14.3){if(this.bp)this.badges(null,[],false);return}
+    if(!R3.chunks)R3.chunks=plan3d();
+    const ce=m.getCenter(),cp=L3(ce.lat,ce.lng),R=Math.min(7000,Math.max(1400,1900*Math.pow(2,16-z)));
+    const vis=R3.chunks.filter(c=>Math.hypot(c.c[0]-cp[0],c.c[1]-cp[1])<R+c.r);
+    let built=0;vis.forEach(c=>{if(!c.g&&built<3){const d=build3d(c);c.g={o:d.o.length?this.meshVAO(d.o,false):null,t:d.t.length?this.meshVAO(d.t,false):null,s:d.s.length?this.signVAO(d.s):null,i:d.i,n:d.i.length/8};built++}});
+    if(SG.dirty.length){gl.bindTexture(gl.TEXTURE_2D,SG.tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);SG.dirty.forEach(([c,x,y])=>gl.texSubImage2D(gl.TEXTURE_2D,0,x,y,gl.RGBA,gl.UNSIGNED_BYTE,c));gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);SG.dirty=[]}
+    const M64=mul4(matrix,MODEL3),MM=new Float32Array(M64),U=this.U,fade=c=>R3.dim&&!R3.dim.has(c.L.id)?.7:0;
+    gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);
+    gl.useProgram(this.P);gl.uniformMatrix4fv(U.m,false,MM);
+    vis.forEach(c=>{if(!c.g)return;const L=HEX(c.L.c);gl.uniform3f(U.lc,L[0],L[1],L[2]);gl.uniform1f(U.fade,fade(c));gl.uniform1f(U.inst,0);
+      if(c.g.o){gl.bindVertexArray(c.g.o.vao);gl.drawArrays(gl.TRIANGLES,0,c.g.o.n)}
+      if(c.g.n){gl.uniform1f(U.inst,1);gl.bindVertexArray(this.pil.vao);gl.bindBuffer(gl.ARRAY_BUFFER,this.pil.ib);gl.bufferData(gl.ARRAY_BUFFER,c.g.i,gl.STREAM_DRAW);gl.drawArraysInstanced(gl.TRIANGLES,0,this.pil.n,c.g.n)}});
+    // ขบวนรถ
+    const I=[],t=now(),on=R3.dim,heads=[];
+    trainsNow(t,tr=>{if(!tr.L.el||(on&&!on.has(tr.L.id)))return;const p0=L3(tr.pos.lat,tr.pos.lng),dc=Math.hypot(p0[0]-cp[0],p0[1]-cp[1]);if(dc>R)return;const lc=HEX(tr.L.c);
+      {const [ux,uy]=dirAt(tr.sp,tr.s,8);heads.push({tr,dc,x:p0[0]-uy*tr.d*2,y:p0[1]+ux*tr.d*2})}
+      for(let i=0;i<CARS3[tr.L.id];i++){const s=tr.s-tr.d*(i*20.6+10.3),q=atLL(tr.sp,s),[ux,uy]=dirAt(tr.sp,s,8),p=L3(q.lat,q.lng),o=tr.d*2;
+        I.push(p[0]-uy*o,p[1]+ux*o,12.55,ux,uy,lc[0],lc[1],lc[2])}});
+    if(I.length){gl.uniform1f(U.inst,1);gl.uniform1f(U.fade,0);gl.bindVertexArray(this.car.vao);gl.bindBuffer(gl.ARRAY_BUFFER,this.car.ib);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(I),gl.STREAM_DRAW);gl.drawArraysInstanced(gl.TRIANGLES,0,this.car.n,I.length/8)}
+    heads.sort((a,b)=>a.dc-b.dc);this.badges(M64,heads,z>=15);
+    // ป้าย
+    gl.useProgram(this.P2);gl.uniformMatrix4fv(U.m2,false,MM);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,SG.tex);gl.uniform1i(U.t2,0);
+    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    vis.forEach(c=>{if(c.g&&c.g.s){gl.uniform1f(U.fade2,fade(c));gl.bindVertexArray(c.g.s.vao);gl.drawArrays(gl.TRIANGLES,0,c.g.s.n)}});
+    // หลังคาโปร่งแสง
+    gl.useProgram(this.P);gl.uniform1f(U.inst,0);gl.depthMask(false);
+    vis.forEach(c=>{if(c.g&&c.g.t){const L=HEX(c.L.c);gl.uniform3f(U.lc,L[0],L[1],L[2]);gl.uniform1f(U.fade,fade(c));gl.bindVertexArray(c.g.t.vao);gl.drawArrays(gl.TRIANGLES,0,c.g.t.n)}});
+    gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null);
+    if(built||vis.length)m.triggerRepaint();
+    }catch(e){R3.err=String(e);R3.on=false;console.error(e)}
+  }};
 
 async function init(){
   if(!window.mapboxgl){$('err').textContent='โหลด Mapbox ไม่สำเร็จ ตรวจอินเทอร์เน็ต';$('err').hidden=false;return}
   mapboxgl.accessToken=CONFIG.TOKEN;
-  map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/standard',center:[100.5341,13.7456],zoom:13.2,pitch:55,bearing:-20,antialias:true,customAttribution:'แนวราง © OpenStreetMap contributors'});
+  map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/standard',center:[100.5341,13.7456],zoom:13.2,pitch:55,bearing:-20,antialias:true,projection:'mercator',customAttribution:'แนวราง © OpenStreetMap contributors'});
   map.addControl(new mapboxgl.NavigationControl({visualizePitch:true}),'top-right');
   map.on('style.load',()=>{
     const D=staticData(),src=(id,data)=>map.addSource(id,{type:'geojson',data});
-    src('lines',D.lines);src('deck',D.deck);src('pillars',D.pillars);src('plats',D.plats);src('trains',FC([]));src('cars',FC([]));
+    src('lines',D.lines);src('trains',FC([]));
     const zw=(a,b)=>['interpolate',['linear'],['zoom'],10,a,16,b];
-    map.addLayer({id:'line-casing',type:'line',source:'lines',paint:{'line-color':'#ffffff','line-width':zw(5,14),'line-opacity':1},layout:{'line-cap':'round','line-join':'round'},maxzoom:15.5});
-    map.addLayer({id:'line',type:'line',source:'lines',paint:{'line-color':['get','color'],'line-width':zw(3,9),'line-opacity':1,'line-dasharray':['case',['==',['get','el'],0],['literal',[2,1]],['literal',[1,0]]]},layout:{'line-cap':'round','line-join':'round'},maxzoom:15.5});
-    // 3D: เสา ทางยกระดับ ชานชาลา หลังคา (เห็นเมื่อซูมใกล้)
-    map.addLayer({id:'pillars',type:'fill-extrusion',source:'pillars',minzoom:14.5,paint:{'fill-extrusion-color':'#b9bdc3','fill-extrusion-height':11.5,'fill-extrusion-base':0}});
-    map.addLayer({id:'deck',type:'fill-extrusion',source:'deck',minzoom:14.5,paint:{'fill-extrusion-color':'#c9ccd1','fill-extrusion-height':13.5,'fill-extrusion-base':11.5}});
-    map.addLayer({id:'plats',type:'fill-extrusion',source:'plats',minzoom:14.5,filter:['==',['get','part'],'plat'],paint:{'fill-extrusion-color':['get','color'],'fill-extrusion-height':14.4,'fill-extrusion-base':11,'fill-extrusion-opacity':.9}});
-    map.addLayer({id:'roofs',type:'fill-extrusion',source:'plats',minzoom:14.5,filter:['==',['get','part'],'roof'],paint:{'fill-extrusion-color':['get','color'],'fill-extrusion-height':22.5,'fill-extrusion-base':21.5,'fill-extrusion-opacity':.55}});
-    // รถไฟ: ไกล = จุดสี, ใกล้ = ตู้ 3 มิติ
-    map.addLayer({id:'trains',type:'circle',source:'trains',maxzoom:14.5,paint:{'circle-color':['get','color'],'circle-radius':['interpolate',['linear'],['zoom'],10,3,14,6],'circle-stroke-color':'#fff','circle-stroke-width':1.5,'circle-opacity':['get','op'],'circle-stroke-opacity':['get','op']}});
-    map.addLayer({id:'cars',type:'fill-extrusion',source:'cars',minzoom:14.5,paint:{'fill-extrusion-color':['get','color'],'fill-extrusion-height':['get','h'],'fill-extrusion-base':['get','b'],'fill-extrusion-opacity':.95}});
-    stations();tick();setInterval(tick,1000);
-    loadTracks(()=>{const D=staticData();['lines','deck','pillars','plats'].forEach(k=>map.getSource(k).setData(D[k]));Object.keys(STM).forEach(n=>STM[n].m.setLngLat([LL[n].lng,LL[n].lat]));tick()});
+    map.addLayer({id:'line-casing',type:'line',source:'lines',paint:{'line-color':'#ffffff','line-width':zw(5,14),'line-opacity':1},layout:{'line-cap':'round','line-join':'round'},maxzoom:15});
+    // ทางยกระดับ: เส้น 2 มิติเมื่อมองไกล แล้วเปลี่ยนเป็นโมเดล 3 มิติเมื่อซูมใกล้
+    map.addLayer({id:'line',type:'line',source:'lines',filter:['==',['get','el'],1],paint:{'line-color':['get','color'],'line-width':zw(3,9),'line-opacity':1},layout:{'line-cap':'round','line-join':'round'},maxzoom:14.8});
+    // ใต้ดิน: เส้นประบนพื้น เห็นทุกระดับซูม
+    map.addLayer({id:'line-ug',type:'line',source:'lines',filter:['==',['get','el'],0],paint:{'line-color':['get','color'],'line-width':zw(3,7),'line-opacity':1,'line-dasharray':[2,1]},layout:{'line-cap':'round','line-join':'round'}});
+    map.addLayer({id:'trains',type:'circle',source:'trains',maxzoom:14.5,filter:['==',['get','el'],1],paint:{'circle-color':['get','color'],'circle-radius':['interpolate',['linear'],['zoom'],10,3,14,6],'circle-stroke-color':'#fff','circle-stroke-width':1.5,'circle-opacity':['get','op'],'circle-stroke-opacity':['get','op']}});
+    map.addLayer({id:'trains-ug',type:'circle',source:'trains',filter:['==',['get','el'],0],paint:{'circle-color':['get','color'],'circle-radius':['interpolate',['linear'],['zoom'],10,3,16,7],'circle-stroke-color':'#fff','circle-stroke-width':2,'circle-opacity':['get','op'],'circle-stroke-opacity':['get','op']}});
+    try{map.addLayer(rail3d)}catch(e){console.error(e)}
+    addXLayers();stations();tick();setInterval(tick,1000);
+    loadTracks(()=>{const D=staticData();map.getSource('lines').setData(D.lines);rail3d.reset();Object.keys(STM).forEach(n=>STM[n].m.setLngLat([LL[n].lng,LL[n].lat]));tick()});
   });
   map.on('zoom',labels);labels();
 }
@@ -348,22 +575,137 @@ function stations(){Object.values(ST).forEach(o=>{const el=document.createElemen
   STM[o.n]={m:new mapboxgl.Marker({element:el,anchor:'bottom'}).setLngLat([LL[o.n].lng,LL[o.n].lat]).addTo(map),el}})}
 function labels(){if(!map)return;const z=map.getZoom();document.body.dataset.z=z>=15?'near':z>=13?'mid':'far'}
 function tick(){
-  if(!map||!map.getSource('cars'))return;
+  if(!map||!map.getSource('trains'))return;
   const t=now();$('clk').textContent=hm(t);
-  const on=route?new Set(route.legs.filter(g=>!g.walk).map(g=>g.L.id)):null,pts=[],cars=[],heads=[];
-  const NC={bs:4,bl:4,gd:2,mb:3,mp:3,ar:4,rd:6,rl:4,yl:4,pk:4};
-  trainsNow(t,tr=>{const op=on&&!on.has(tr.L.id)?.15:1;pts.push({type:'Feature',properties:{color:tr.L.c,op},geometry:{type:'Point',coordinates:[tr.pos.lng,tr.pos.lat]}});
-    if(op<1)return;heads.push(tr);
-    for(let i=0;i<NC[tr.L.id];i++){const s=tr.s-tr.d*(i*21.5+10.5),m=atLL(tr.sp,s),[ux,uy]=dirAt(tr.sp,s),ox=-uy*tr.d*2.6,oy=ux*tr.d*2.6,[kx,ky]=M2D(m.lat,1),b=tr.L.el?13.6:.3;
-      cars.push({type:'Feature',properties:{color:i%2?tr.L.c:tr.L.c,h:b+3.6,b},geometry:{type:'Polygon',coordinates:[rect(m.lat+oy*ky,m.lng+ox*kx,20.5,3.1,ux,uy)]}})}});
-  map.getSource('trains').setData(FC(pts));map.getSource('cars').setData(FC(cars));
-  // ป้ายเวลาบนรถ (ซูมใกล้ แสดงไม่เกิน 8 ขบวนใกล้กลางจอ)
-  BADGES.forEach(b=>b.remove());BADGES.length=0;
-  if(map.getZoom()>=15){const c=map.getCenter();heads.sort((a,b)=>Math.hypot(a.pos.lat-c.lat,a.pos.lng-c.lng)-Math.hypot(b.pos.lat-c.lat,b.pos.lng-c.lng)).slice(0,8).forEach(tr=>{
-    const el=document.createElement('div');el.className='badge2';el.textContent=(tr.mins<1?'กำลังเข้า':'≈ '+tr.mins+' นาที')+' → '+tr.next;
-    BADGES.push(new mapboxgl.Marker({element:el,anchor:'bottom',offset:[0,-28]}).setLngLat([tr.pos.lng,tr.pos.lat]).addTo(map))})}
+  const on=route?new Set(route.legs.filter(g=>!g.walk).map(g=>g.L.id)):null,pts=[];
+  trainsNow(t,tr=>{const op=on&&!on.has(tr.L.id)?.15:1;pts.push({type:'Feature',properties:{color:tr.L.c,op,el:tr.L.el},geometry:{type:'Point',coordinates:[tr.pos.lng,tr.pos.lat]}})});
+  map.getSource('trains').setData(FC(pts));
   if(selSt)drawStn();
 }
+
+// ===== รถเมล์ / เรือ จาก OpenStreetMap =====
+const XC=['#0f766e','#d97706','#7c3aed','#db2777','#2563eb','#65a30d','#b45309','#0891b2'];
+const MODES={rail:true,bus:false,boat:false};
+const MODE_N={rail:'รถไฟฟ้า',bus:'รถเมล์',boat:'เรือ'};
+let XCAT=null,xTab='bus',xCat='ทั้งหมด',xOp='ทั้งหมด',xQ='';const XSEL=[],NB={};
+const XKEY='bkk-xcat-v1';
+async function ovp(q){for(const u of OVP){try{
+  const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+  if(r.ok){const j=await r.json();if(!/error|timed out|out of memory/i.test(j.remark||''))return j}}catch(e){}}
+  throw new Error('overpass')}
+const busCat=r=>/^A\d/i.test(r)?'สนามบิน':/E$/i.test(r)?'ทางด่วน':/^\d+-\d+/.test(r)?'สายใหม่ (เลขมีขีด)':/^S\d/i.test(r)?'สาย S':/BRT/i.test(r)?'BRT':/^\d+[ก-ฮ]?$/.test(r)?'สายเดิม':'อื่นๆ';
+const opCat=o=>!o?'ไม่ระบุ':/ขสมก|bmta|mass transit/i.test(o)?'ขสมก.':/smile|สมายล์|tsb/i.test(o)?'ไทยสมายล์บัส':'เอกชน/ร่วมบริการ';
+const boatCat=n=>/เจ้าพระยา|chao ?phraya/i.test(n)?'เรือด่วนเจ้าพระยา':/แสนแสบ|saen ?saep/i.test(n)?'คลองแสนแสบ':/ข้ามฟาก|cross/i.test(n)?'เรือข้ามฟาก':'อื่นๆ';
+const tbLink=r=>'https://www.transitbangkok.com/th/lines/'+encodeURIComponent('รถโดยสารประจำทาง')+'/'+encodeURIComponent(r);
+function mkEntry(e){const t=e.tags||{},mode=t.route==='ferry'?'boat':'bus',ref=(t.ref||'').trim(),name=t['name:th']||t.name||'';
+  if(mode==='bus'&&!ref)return null;
+  return{key:mode+':'+(ref||name),mode,ref,name,from:t['from:th']||t.from||'',to:t['to:th']||t.to||'',op:t.operator||'',ids:[e.id]}}
+function addEntries(els){const G={};(XCAT?XCAT.list:[]).forEach(g=>G[g.key]=g);
+  els.forEach(e=>{const n=mkEntry(e);if(!n)return;const g=G[n.key];
+    if(g){if(!g.ids.includes(e.id))g.ids.push(e.id);if(!g.op)g.op=n.op;if(!g.from){g.from=n.from;g.to=n.to}}
+    else G[n.key]=n});
+  const list=Object.values(G).map(g=>({...g,cat:g.mode==='bus'?busCat(g.ref):boatCat(g.name+' '+g.ref),opc:opCat(g.op)}));
+  list.sort((a,b)=>(a.ref||a.name).localeCompare(b.ref||b.name,'th',{numeric:true}));
+  XCAT={t:XCAT?XCAT.t:Date.now(),list};try{localStorage.setItem(XKEY,JSON.stringify(XCAT))}catch(e){}}
+async function loadCat(){
+  if(XCAT)return XCAT;
+  try{const c=JSON.parse(localStorage.getItem(XKEY)||'null');if(c&&Date.now()-c.t<7*864e5)return XCAT=c}catch(e){}
+  const j=await ovp('[out:json][timeout:90];relation["route"~"^(bus|ferry)$"](13.5,100.25,14.05,100.95);out tags;');
+  addEntries(j.elements);return XCAT}
+async function loadRoute(g){
+  const j=await ovp(`[out:json][timeout:60];relation(id:${g.ids.join(',')});out geom;node(r);out body;`);
+  const lines=[],stops=[];
+  j.elements.forEach(e=>{
+    if(e.type==='relation')(e.members||[]).forEach(m=>{if(m.type==='way'&&m.geometry&&!/platform/.test(m.role||'')){const l=m.geometry.filter(Boolean).map(p=>[p.lon,p.lat]);if(l.length>1)lines.push(l)}});
+    else if(e.type==='node'&&e.tags){const n=e.tags['name:th']||e.tags.name;if(!n)return;
+      if(!stops.some(s=>s.n===n&&Math.abs(s.c[0]-e.lon)+Math.abs(s.c[1]-e.lat)<.0006))stops.push({n,c:[e.lon,e.lat]})}});
+  return{lines,stops}}
+
+// ----- เลือก/เอาออก -----
+const xLabel=g=>g.from&&g.to?`${g.from} – ${g.to}`:(g.name||'').replace(/^.*?:\s*/,'');
+async function addX(key){
+  if(XSEL.some(x=>x.key===key)){remX(key);return}
+  if(XSEL.length>=XC.length){xNote(`เลือกได้พร้อมกันสูงสุด ${XC.length} สาย`);return}
+  const g=XCAT.list.find(x=>x.key===key);if(!g)return;
+  if(!MODES[g.mode])setMode(g.mode,true);
+  const it={...g,color:XC.find(c=>!XSEL.some(x=>x.color===c)),loading:true};XSEL.push(it);drawX();renderBrowse();
+  try{Object.assign(it,await loadRoute(g));it.loading=false;if(!it.lines.length)it.err='ไม่มีเส้นทางในข้อมูล';fitX(it)}catch(e){it.loading=false;it.err='โหลดไม่สำเร็จ'}
+  drawX()}
+function remX(key){const i=XSEL.findIndex(x=>x.key===key);if(i>=0)XSEL.splice(i,1);drawX();renderBrowse()}
+function fitX(it){if(!map||!it.lines||!it.lines.length)return;const bb=new mapboxgl.LngLatBounds();it.lines.forEach(l=>l.forEach(p=>bb.extend(p)));map.fitBounds(bb,{padding:70,pitch:30,maxZoom:15})}
+function drawX(){
+  if(map&&map.getSource('xr')){const F=[],S=[],vis=XSEL.filter(x=>MODES[x.mode]);
+    vis.forEach((x,i)=>{const off=(i-(vis.length-1)/2)*4;
+      (x.lines||[]).forEach(l=>F.push({type:'Feature',properties:{c:x.color,o:off},geometry:{type:'LineString',coordinates:l}}));
+      (x.stops||[]).forEach(s=>S.push({type:'Feature',properties:{c:x.color,n:s.n,r:x.ref||x.name},geometry:{type:'Point',coordinates:s.c}}))});
+    map.getSource('xr').setData(FC(F));map.getSource('xs').setData(FC(S))}
+  const el=$('xsel');if(!el)return;
+  el.innerHTML=XSEL.map(x=>`<div class="xchip${MODES[x.mode]?'':' off'}" style="--c:${x.color}"><b>${esc(x.ref||MODE_N[x.mode])}</b><span>${esc(xLabel(x))}${x.loading?' · กำลังโหลด…':x.err?' · '+esc(x.err):x.stops?` · ${x.stops.length} ป้าย`:''}</span>`+
+    (x.mode==='bus'?`<a href="${tbLink(x.ref)}" target="_blank" rel="noopener">รายละเอียด</a>`:'')+`<button data-k="${esc(x.key)}" aria-label="เอาออก">✕</button></div>`).join('');
+  el.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>remX(b.dataset.k))}
+function xNote(t){const e=$('xnote');if(e){e.textContent=t;e.hidden=!t}}
+
+// ----- โหมดการเดินทาง -----
+const RAIL_LAYERS=['line-casing','line','line-ug','trains','trains-ug'];
+function setMode(m,on){MODES[m]=on;
+  document.querySelectorAll('#mchips [data-m]').forEach(b=>b.classList.toggle('on',MODES[b.dataset.m]));
+  if(m==='rail'){document.body.classList.toggle('norail',!on);R3.on=on;if(map)map.triggerRepaint();if(map&&map.getLayer('line'))RAIL_LAYERS.forEach(l=>map.setLayoutProperty(l,'visibility',on?'visible':'none'))}
+  if(m!=='rail'&&on)xTab=m;if(m!=='rail'&&!on&&xTab===m)xTab=MODES.bus?'bus':'boat';
+  drawX();renderBrowse()}
+async function renderBrowse(){
+  const box=$('xbrowse');if(!box)return;const show=MODES.bus||MODES.boat;box.hidden=!show;if(!show)return;
+  if(!MODES[xTab])xTab=MODES.bus?'bus':'boat';
+  $('xtabs').innerHTML=['bus','boat'].filter(m=>MODES[m]).length>1?['bus','boat'].map(m=>`<button data-t="${m}" class="${xTab===m?'on':''}">${MODE_N[m]}</button>`).join(''):'';
+  $('xtabs').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{xTab=b.dataset.t;xCat='ทั้งหมด';xOp='ทั้งหมด';renderBrowse()});
+  const L=$('xlist');
+  if(!XCAT){L.innerHTML='<p class="hint">กำลังโหลดรายชื่อสายจาก OpenStreetMap…</p>';
+    try{await loadCat()}catch(e){L.innerHTML='<p class="hint">โหลดรายชื่อสายไม่สำเร็จ ลองรีเฟรชอีกครั้ง</p>';return}
+    return renderBrowse()}
+  const all=XCAT.list.filter(g=>g.mode===xTab),cnt=(arr,f)=>{const o={};arr.forEach(g=>o[g[f]]=(o[g[f]]||0)+1);return o};
+  const chips=(id,f,cur,set)=>{const c=cnt(all,f),ks=Object.keys(c).sort((a,b)=>c[b]-c[a]);
+    $(id).innerHTML=[`<button data-v="ทั้งหมด" class="${cur==='ทั้งหมด'?'on':''}">ทั้งหมด ${all.length}</button>`,...ks.map(k=>`<button data-v="${esc(k)}" class="${cur===k?'on':''}">${esc(k)} ${c[k]}</button>`)].join('');
+    $(id).querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{set(b.dataset.v);renderBrowse()})};
+  chips('xcats','cat',xCat,v=>xCat=v);
+  if(xTab==='bus')chips('xops','opc',xOp,v=>xOp=v);else $('xops').innerHTML='';$('xopt').hidden=xTab!=='bus';
+  const q=xQ.trim().toLowerCase();
+  const rows=all.filter(g=>(xCat==='ทั้งหมด'||g.cat===xCat)&&(xTab!=='bus'||xOp==='ทั้งหมด'||g.opc===xOp)&&(!q||[g.ref,g.name,g.from,g.to].some(v=>String(v).toLowerCase().includes(q))));
+  const sel=new Map(XSEL.map(x=>[x.key,x.color]));
+  L.innerHTML=(rows.length?'':'<p class="hint">ไม่พบสายที่ตรงกับตัวกรอง</p>')+rows.slice(0,80).map(g=>`<button class="xrow${sel.has(g.key)?' on':''}" data-k="${esc(g.key)}" style="--c:${sel.get(g.key)||'#15181d'}"><b>${esc(g.ref||'⛴')}</b><span>${esc(xLabel(g))}<small>${esc(g.cat)}${g.mode==='bus'?' · '+esc(g.opc):''}</small></span></button>`).join('')
+    +(rows.length>80?`<p class="hint">แสดง 80 จาก ${rows.length} สาย พิมพ์ค้นหาเพื่อกรองเพิ่ม</p>`:'');
+  L.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>addX(b.dataset.k))}
+
+// ----- รถเมล์ใกล้สถานี -----
+async function nearBus(s){NB[s]='loading';drawStn();
+  try{await loadCat().catch(()=>{});const p=LL[s];
+    const j=await ovp(`[out:json][timeout:40];(node(around:350,${p.lat},${p.lng})["highway"="bus_stop"];node(around:350,${p.lat},${p.lng})["public_transport"="platform"]["bus"="yes"];)->.s;rel(bn.s)["route"="bus"];out tags;`);
+    addEntries(j.elements);const keys=[...new Set(j.elements.map(e=>{const n=mkEntry(e);return n&&n.key}).filter(Boolean))];
+    keys.sort((a,b)=>a.localeCompare(b,'th',{numeric:true}));NB[s]=keys}
+  catch(e){NB[s]='err'}
+  if(selSt===s)drawStn()}
+function nearBusHTML(s){const v=NB[s];
+  if(!v)return`<div class="nb"><button class="clear" data-nb>ดูรถเมล์ที่ผ่านแถวสถานีนี้</button></div>`;
+  if(v==='loading')return'<p class="hint">กำลังหาสายรถเมล์ใกล้สถานี…</p>';
+  if(v==='err')return`<div class="nb"><p class="hint">โหลดไม่สำเร็จ</p><button class="clear" data-nb>ลองใหม่</button></div>`;
+  if(!v.length)return'<p class="hint">ไม่พบสายรถเมล์ในข้อมูลรอบสถานี (ระยะ 350 ม.)</p>';
+  const sel=new Map(XSEL.map(x=>[x.key,x.color]));
+  return`<p class="hint" style="margin:10px 0 4px">รถเมล์ผ่านแถวนี้ ${v.length} สาย แตะเพื่อดูบนแผนที่</p><div class="chips sm">${v.map(k=>`<button data-x="${esc(k)}" class="${sel.has(k)?'on':''}" style="${sel.has(k)?'--c:'+sel.get(k):''}">${esc(k.replace(/^bus:/,''))}</button>`).join('')}</div>`}
+function bindNear(s){const st=$('stn');
+  st.querySelectorAll('[data-nb]').forEach(b=>b.onclick=()=>nearBus(s));
+  st.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>addX(b.dataset.x))}
+
+// ----- ชั้นแผนที่ -----
+function addXLayers(){
+  map.addSource('xr',{type:'geojson',data:FC([])});map.addSource('xs',{type:'geojson',data:FC([])});
+  const w=(a,b)=>['interpolate',['linear'],['zoom'],10,a,16,b];
+  map.addLayer({id:'xr-case',type:'line',source:'xr',paint:{'line-color':'#fff','line-width':w(4,9),'line-offset':['get','o']},layout:{'line-cap':'round','line-join':'round'}},'line-casing');
+  map.addLayer({id:'xr',type:'line',source:'xr',paint:{'line-color':['get','c'],'line-width':w(2.2,5.5),'line-offset':['get','o']},layout:{'line-cap':'round','line-join':'round'}},'line-casing');
+  map.addLayer({id:'xs',type:'circle',source:'xs',minzoom:12.5,paint:{'circle-color':'#fff','circle-stroke-color':['get','c'],'circle-stroke-width':2.5,'circle-radius':w(2.5,6)}});
+  map.on('click','xs',e=>{const f=e.features&&e.features[0];if(!f)return;
+    new mapboxgl.Popup({closeButton:false,offset:8}).setLngLat(f.geometry.coordinates).setHTML(`<b>${esc(f.properties.n)}</b><br><small>สาย ${esc(f.properties.r)}</small>`).addTo(map)});
+  map.on('mouseenter','xs',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','xs',()=>map.getCanvas().style.cursor='');
+  drawX()}
+document.querySelectorAll('#mchips [data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='rail'&&MODES.rail&&!MODES.bus&&!MODES.boat){xNote('เลือกไว้อย่างน้อย 1 อย่าง');return}xNote('');setMode(m,!MODES[m])});
+$('xq').oninput=e=>{xQ=e.target.value;renderBrowse()};
 
 // ===== แผงข้อมูล =====
 function select(s){selSt=s;Object.values(STM).forEach(o=>o.el.classList.remove('sel'));STM[s].el.classList.add('sel');drawStn();map.easeTo({center:[LL[s].lng,LL[s].lat],zoom:Math.max(map.getZoom(),16),pitch:60})}
@@ -376,12 +718,13 @@ function drawStn(){
     const term=d>0?L.st[L.st.length-1]:L.st[0],a=nextArr(L,d,i,t),b=a===null?null:nextArr(L,d,i,a+1);
     const m=a===null?'—':Math.max(0,Math.round((a-t)/60))<1?'กำลังเข้า':Math.round((a-t)/60)+' นาที';
     h+=`<div class="dir" style="--c:${L.c}"><span><i></i>ไป${esc(term)}</span><b>${m}${b!==null?`<small> · ${Math.round((b-t)/60)}</small>`:''}</b></div>`})}));
+  h+=nearBusHTML(o.n);
   h+=`<div class="acts"><button data-f="fA">ตั้งเป็นต้นทาง</button><button data-f="fB">ตั้งเป็นปลายทาง</button></div>`;
-  $('stn').innerHTML=h;$('stn').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{$(b.dataset.f).value=o.n;if($('fA').value&&$('fB').value)go()});
+  $('stn').innerHTML=h;bindNear(o.n);$('stn').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{$(b.dataset.f).value=o.n;if($('fA').value&&$('fB').value)go()});
 }
 const mins=s=>{const m=Math.round(s/60);return m>=60?`${Math.floor(m/60)} ชม. ${m%60} นาที`:`${m} นาที`};
-function dimLines(on){const ex=on?['case',['in',['get','id'],['literal',[...on]]],1,.15]:1;
-  ['line','line-casing'].forEach(l=>map.setPaintProperty(l,'line-opacity',ex))}
+function dimLines(on){const ex=on?['case',['in',['get','id'],['literal',[...on]]],1,.15]:1;R3.dim=on||null;
+  ['line','line-casing','line-ug'].forEach(l=>map.setPaintProperty(l,'line-opacity',ex));map.triggerRepaint()}
 function go(){
   const a=$('fA').value.trim(),b=$('fB').value.trim(),err=$('err');err.hidden=true;
   if(!ST[a]||!ST[b]){err.textContent='ไม่พบสถานี ลองเลือกจากรายการ';err.hidden=false;return}
