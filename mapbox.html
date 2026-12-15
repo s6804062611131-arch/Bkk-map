@@ -246,6 +246,7 @@ const R3={on:true,dim:null,chunks:null,err:null};
 const HEX=(h,a=1)=>{h=h.replace('#','');return[parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255,a]};
 const MX=lng=>(180+lng)/360,MY=lat=>(180-(180/Math.PI)*Math.log(Math.tan(Math.PI/4+lat*Math.PI/360)))/360;
 const O3={lat:13.76,lng:100.55},O3x=MX(O3.lng),O3y=MY(O3.lat),S3=1/(2*Math.PI*6371008.8*Math.cos(O3.lat*Math.PI/180));
+const unL3=(x,y)=>{const mx=O3x+x*S3,my=O3y-y*S3;return[mx*360-180,360/Math.PI*Math.atan(Math.exp((180-my*360)*Math.PI/180))-90]};
 const L3=(lat,lng)=>[(MX(lng)-O3x)/S3,-(MY(lat)-O3y)/S3]; // เมตร ตะวันออก/เหนือ จากจุดอ้างอิง
 const C3={grey:HEX('#a9aeb6'),dgrey:HEX('#7d838c'),light:HEX('#e5e7ea'),plat:HEX('#dfe1e4'),yel:HEX('#f2c200'),rail:HEX('#8a9099'),bed:HEX('#6f747c'),
   pil:HEX('#b9bdc4'),glass:HEX('#6f8196'),body:HEX('#eef0f2'),under:HEX('#3a3e46'),bogie:HEX('#2a2d33'),win:HEX('#1d2738'),door:HEX('#c3c8cf'),roof:HEX('#d4d8de'),equip:HEX('#9aa0a8'),
@@ -504,6 +505,7 @@ function tick(){
   const on=route?new Set(route.legs.filter(g=>!g.walk).map(g=>g.L.id)):null,pts=[];
   trainsNow(t,tr=>{const op=on&&!on.has(tr.L.id)?.15:1;pts.push({type:'Feature',properties:{color:tr.L.c,op,el:segEl(tr.L,tr.seg)?1:0},geometry:{type:'Point',coordinates:[tr.pos.lng,tr.pos.lat]}})});
   map.getSource('trains').setData(FC(pts));
+  if(map.getSource('xb')){const B=[];if(MODES.bus&&map.getZoom()<14.6)XSEL.forEach(x=>{if(x.mode==='bus'&&x.sim)busesNow(x,t,b=>B.push({type:'Feature',properties:{c:x.color},geometry:{type:'Point',coordinates:unL3(b.x,b.y)}}))});map.getSource('xb').setData(FC(B))}
   if(selSt)drawStn();
 }
 
@@ -635,11 +637,13 @@ function bindNear(s){const st=$('stn');
 
 // ----- ชั้นแผนที่ -----
 function addXLayers(){
-  map.addSource('xr',{type:'geojson',data:FC([])});map.addSource('xs',{type:'geojson',data:FC([])});
+  map.addSource('xr',{type:'geojson',data:FC([])});map.addSource('xb',{type:'geojson',data:FC([])});map.addSource('xs',{type:'geojson',data:FC([])});
   const w=(a,b)=>['interpolate',['linear'],['zoom'],10,a,16,b];
   map.addLayer({id:'xr-case',type:'line',source:'xr',paint:{'line-color':'#fff','line-width':w(4,9),'line-offset':['get','o']},layout:{'line-cap':'round','line-join':'round'}},'line-casing');
   map.addLayer({id:'xr',type:'line',source:'xr',paint:{'line-color':['get','c'],'line-width':w(2.2,5.5),'line-offset':['get','o']},layout:{'line-cap':'round','line-join':'round'}},'line-casing');
   map.addLayer({id:'xs',type:'circle',source:'xs',minzoom:12.5,paint:{'circle-color':'#fff','circle-stroke-color':['get','c'],'circle-stroke-width':2.5,'circle-radius':w(2.5,6)}});
+  // รถเมล์ตอนมองไกล: จุดสีตามสาย (ซูมใกล้จะเป็นโมเดล 3 มิติแทน)
+  map.addLayer({id:'xb',type:'circle',source:'xb',maxzoom:14.6,paint:{'circle-color':['get','c'],'circle-radius':['interpolate',['linear'],['zoom'],10,3.5,14,6.5],'circle-stroke-color':'#fff','circle-stroke-width':2}});
   map.on('click','xs',e=>{const f=e.features&&e.features[0];if(!f)return;const c=f.geometry.coordinates;stopPopup(c[0],c[1],f.properties.n)});
   map.on('mouseenter','xs',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','xs',()=>map.getCanvas().style.cursor='');
   drawX()}
