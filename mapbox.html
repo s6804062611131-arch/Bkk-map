@@ -852,6 +852,9 @@ function bindNear(s){const st=$('stn');
 
 // ----- ชั้นแผนที่ -----
 function addXLayers(){
+  map.addSource('jr',{type:'geojson',data:FC([])});
+  map.addLayer({id:'jr-case',type:'line',source:'jr',paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],10,5,16,12]},layout:{'line-cap':'round','line-join':'round'}});
+  map.addLayer({id:'jr',type:'line',source:'jr',paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],10,3,16,7.5]},layout:{'line-cap':'round','line-join':'round'}});
   map.addSource('jw',{type:'geojson',data:FC([])});
   map.addLayer({id:'jw',type:'line',source:'jw',paint:{'line-color':'#4b5563','line-width':['interpolate',['linear'],['zoom'],12,2.5,17,5],'line-dasharray':[0.6,1.6]},layout:{'line-cap':'round','line-join':'round'}});
   map.addSource('xr',{type:'geojson',data:FC([])});map.addSource('xb',{type:'geojson',data:FC([])});map.addSource('xs',{type:'geojson',data:FC([])});
@@ -1179,20 +1182,39 @@ function renderJ(R){JRES=R;const J=R.J;
   box.querySelectorAll('.jo').forEach(o=>o.onclick=e=>{if(e.target.closest('button')||o.classList.contains('on'))return;box.querySelectorAll('.jo').forEach(x=>x.classList.toggle('on',x===o));showJ(R.L[+o.dataset.i])});
   box.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{if(MQ.matches)setSheet('peek');showJ(R.L[+b.dataset.j])});
   box.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{JRES=R;showJ(R.L[+b.dataset.lv]);startLive(R.L[+b.dataset.lv])});
-  $('jclr').onclick=()=>{route=null;box.hidden=true;dimLines(null);JMK.forEach(m=>m.remove());JMK=[];clearJX();if(map.getSource('jw'))map.getSource('jw').setData(FC([]));if(MQ.matches)setSheet('peek')};
+  $('jclr').onclick=()=>{route=null;box.hidden=true;dimLines(null);JMK.forEach(m=>m.remove());JMK=[];clearJX();clearRide();if(map.getSource('jw'))map.getSource('jw').setData(FC([]));if(MQ.matches)setSheet('peek')};
   if(L.length&&!renderJ.noShow)showJ(L[0])}
 let JMK=[];
 function clearJX(){const k=JXK;JXK=[];k.forEach(x=>{if(XSEL.some(y=>y.key===x))remX(x)})}
+let SHOWNJ=null;const ROUTEC=new Map();
+// ส่วนของเส้นทางรถเมล์ระหว่างป้ายขึ้นกับป้ายลง (ตามแนวถนนจริงของสาย)
+function sliceRoute(lines,a,b){
+  // จุดบนเส้นที่ใกล้ป้ายที่สุด (ฉายลงบนช่วงเส้น ไม่ใช่แค่จุดยอด เพราะเส้นถูกลดจำนวนจุดไว้)
+  const near=(ln,p)=>{const k=Math.cos(p.lat*Math.PI/180);let best={d:1e9};
+    for(let i=0;i<ln.length-1;i++){const ax=(ln[i][0]-p.lng)*111320*k,ay=(ln[i][1]-p.lat)*111320,bx=(ln[i+1][0]-p.lng)*111320*k,by=(ln[i+1][1]-p.lat)*111320,dx=bx-ax,dy=by-ay,
+      t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/((dx*dx+dy*dy)||1))),d=Math.hypot(ax+t*dx,ay+t*dy);
+      if(d<best.d)best={d,i,t,pt:[ln[i][0]+(ln[i+1][0]-ln[i][0])*t,ln[i][1]+(ln[i+1][1]-ln[i][1])*t]}}return best};
+  let best=null;for(const ln of lines){if(ln.length<2)continue;const A=near(ln,a),B=near(ln,b);if(A.d>120||B.d>120)continue;
+    const loop=dM({lng:ln[0][0],lat:ln[0][1]},{lng:ln[ln.length-1][0],lat:ln[ln.length-1][1]})<300,fwd=A.i<B.i||(A.i===B.i&&A.t<=B.t);
+    const seg=fwd?[A.pt,...ln.slice(A.i+1,B.i+1),B.pt]:loop?[A.pt,...ln.slice(A.i+1),...ln.slice(0,B.i+1),B.pt]:[A.pt,...ln.slice(B.i+1,A.i+1).reverse(),B.pt];
+    const sc=A.d+B.d+(!fwd&&!loop?50:0);if(!best||sc<best.sc)best={sc,seg}}
+  return best?[[a.lng,a.lat],...best.seg,[b.lng,b.lat]]:null}
+async function drawRide(R,j){if(!map||!map.getSource('jr'))return;const F=[];
+  for(const l of j.legs){if(l.t!=='ride')continue;let g=null;
+    if(l.p.mode!=='rail'&&l.p.g){const a=R.J.N[l.p.stops[l.bi]],b=R.J.N[l.p.stops[l.ai]];
+      try{let rt=ROUTEC.get(l.p.g.key);if(!rt){rt=await loadRoute(l.p.g);ROUTEC.set(l.p.g.key,rt)}g=sliceRoute(rt.lines,a,b)}catch(e){}}
+    if(!g)g=legGeom(R,l);F.push({type:'Feature',properties:{c:legCol(l)},geometry:{type:'LineString',coordinates:g}})}
+  if(SHOWNJ===j)map.getSource('jr').setData(FC(F))}
+function clearRide(){SHOWNJ=null;if(map&&map.getSource('jr'))map.getSource('jr').setData(FC([]))}
 async function showJ(j){const R=JRES,J=R.J;JMK.forEach(m=>m.remove());JMK=[];
   const rails=j.legs.filter(l=>l.t==='ride'&&l.p.mode==='rail');route={legs:rails.map(l=>({L:l.p.L,walk:false}))};
-  dimLines(rails.length?new Set(rails.map(l=>l.p.L.id)):null);
-  clearJX();for(const l of j.legs)if(l.t==='ride'&&l.p.g&&!XSEL.some(x=>x.key===l.p.g.key)){await addX(l.p.g.key,{noFit:true});if(XSEL.some(x=>x.key===l.p.g.key))JXK.push(l.p.g.key)}
+  dimLines(new Set());clearJX();SHOWNJ=j;drawRide(R,j);
   const bb=new mapboxgl.LngLatBounds(),pin=(lat,lng,txt,c)=>{bb.extend([lng,lat]);const e=document.createElement('div');e.className='bpin';e.style.background=c||'#15181d';e.textContent=txt;JMK.push(new mapboxgl.Marker({element:e,anchor:'bottom'}).setLngLat([lng,lat]).addTo(map))};
   pin(R.A.lat,R.A.lng,'ต้นทาง');pin(R.B.lat,R.B.lng,'ปลายทาง');
   j.legs.forEach(l=>{if(l.t!=='ride')return;const a=J.N[l.p.stops[l.bi]],b=J.N[l.p.stops[l.ai]];pin(a.lat,a.lng,'ขึ้น '+(l.p.mode==='rail'?'':l.p.g.ref||''),legCol(l));pin(b.lat,b.lng,'ลง',legCol(l))});
   map.fitBounds(bb,{padding:fitPad(80),pitch:MQ.matches?20:40,maxZoom:16});drawWalks(R,j)}
 async function jgo(){
-  const err=$('err');err.hidden=true;clearJX();
+  const err=$('err');err.hidden=true;clearJX();clearRide();
   if(XM.some(k=>MODES[k]))await loadStops().catch(()=>null);
   const va=$('fA').value.trim(),vb=$('fB').value.trim(),fail=t=>{err.textContent=t;err.hidden=false};
   if(!vb){fail('ใส่ปลายทางก่อน');$('fB').focus();return}
