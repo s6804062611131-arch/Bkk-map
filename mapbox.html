@@ -1190,8 +1190,9 @@ const legCol=l=>l.p.mode==='rail'?l.p.L.c:JCOL[l.p.mode];
 function placeName(J,R,x){return x==='orig'?R.A.label:x==='dest'?R.B.label:J.N[x].name}
 let JRES=null;
 const lum=h=>{h=String(h).replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');const n=parseInt(h,16);if(isNaN(n))return 0;return(.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255))/255};
-let JSORT='fast';
-const JSK={fast:[j=>j.time,'เร็วที่สุด'],cheap:[j=>j.fare*1000+j.time,'ถูกที่สุด'],walk:[j=>j.walk*10+j.time,'เดินน้อยที่สุด'],xfer:[j=>j.rides*1000+j.time,'เปลี่ยนรถน้อยที่สุด']};
+let JSORT='rec';
+// แนะนำ: เวลาเดินทาง + ภาระการเปลี่ยนรถ (6 นาทีต่อครั้ง) + การเดิน ให้เส้นทางที่ต่อรถน้อยขึ้นมาก่อนเมื่อเวลาใกล้กัน
+const JSK={rec:[j=>j.time+6*Math.max(0,j.rides-1)+j.walk/100,'แนะนำ'],fast:[j=>j.time,'เร็วที่สุด'],cheap:[j=>j.fare*1000+j.time,'ถูกที่สุด'],walk:[j=>j.walk*10+j.time,'เดินน้อยที่สุด'],xfer:[j=>j.rides*1000+j.time,'เปลี่ยนรถน้อยที่สุด']};
 function legChip(l){if(l.t==='walk')return`<span>เดิน ${Math.round(l.m)} ม.</span>`;const c=legCol(l);const lf=lum(c)>.55?'#12161C':'#fff';return`<span style="--lc:${c};--lf:${lf}">${esc(legName(l))}</span>`}
 function renderJ(R){JRES=R;const J=R.J;
   const modesUsed=['rail',...XM].filter(k=>MODES[k]).map(k=>MODE_N[k]).join(', ');
