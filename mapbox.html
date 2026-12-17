@@ -786,7 +786,7 @@ async function addX(key,opt){
   try{Object.assign(it,await loadRoute(g));it.loading=false;if(it.mode==='bus')it.sim=mkSim(it);if(!it.lines.length)it.err='ไม่มีเส้นทางในข้อมูล';if(!(opt&&opt.noFit))fitX(it)}catch(e){it.loading=false;it.err='โหลดไม่สำเร็จ'}
   drawX()}
 function remX(key){const i=XSEL.findIndex(x=>x.key===key);if(i>=0)XSEL.splice(i,1);drawX();renderBrowse()}
-function fitX(it){if(!map||!it.lines||!it.lines.length)return;const bb=new mapboxgl.LngLatBounds();it.lines.forEach(l=>l.forEach(p=>bb.extend(p)));map.fitBounds(bb,{padding:70,pitch:30,maxZoom:15})}
+function fitX(it){if(!map||!it.lines||!it.lines.length)return;const bb=new mapboxgl.LngLatBounds();it.lines.forEach(l=>l.forEach(p=>bb.extend(p)));map.fitBounds(bb,{padding:fitPad(70),pitch:30,maxZoom:15})}
 function drawX(){
   if(map&&map.getSource('xr')){const F=[],S=[],vis=XSEL.filter(x=>MODES[x.mode]);
     vis.forEach((x,i)=>{const off=(i-(vis.length-1)/2)*4;
@@ -1054,7 +1054,7 @@ async function showOpt(o){OPTMK.forEach(m=>m.remove());OPTMK=[];if(!MODES.bus)se
   const bb=new mapboxgl.LngLatBounds();
   o.legs.forEach((l,j)=>[[l.a,j?'ต่อ':'ขึ้น'],[l.b,j===o.legs.length-1?'ลง':'']].forEach(([k,t])=>{if(!t)return;const s=BS.S[l.rd.q[k]];bb.extend([s.lng,s.lat]);
     const e=document.createElement('div');e.className='bpin';e.textContent=t+' '+l.rd.g.ref;OPTMK.push(new mapboxgl.Marker({element:e,anchor:'bottom'}).setLngLat([s.lng,s.lat]).addTo(map))}));
-  map.fitBounds(bb,{padding:90,maxZoom:16,pitch:40})}
+  map.fitBounds(bb,{padding:fitPad(90),maxZoom:16,pitch:40})}
 
 // ===== วางแผนเส้นทางรวมหลายโหมด (รถไฟฟ้า + รถเมล์ + เรือ + รถตู้ + สองแถว + เดิน) =====
 // อัลกอริทึมแบบ RAPTOR: ทีละรอบ = ขึ้นรถเพิ่ม 1 ต่อ, ระหว่างรอบเดินต่อรถได้ไม่เกิน 400 ม.
@@ -1175,7 +1175,7 @@ async function showJ(j){const R=JRES,J=R.J;JMK.forEach(m=>m.remove());JMK=[];
   const bb=new mapboxgl.LngLatBounds(),pin=(lat,lng,txt,c)=>{bb.extend([lng,lat]);const e=document.createElement('div');e.className='bpin';e.style.background=c||'#15181d';e.textContent=txt;JMK.push(new mapboxgl.Marker({element:e,anchor:'bottom'}).setLngLat([lng,lat]).addTo(map))};
   pin(R.A.lat,R.A.lng,'ต้นทาง');pin(R.B.lat,R.B.lng,'ปลายทาง');
   j.legs.forEach(l=>{if(l.t!=='ride')return;const a=J.N[l.p.stops[l.bi]],b=J.N[l.p.stops[l.ai]];pin(a.lat,a.lng,'ขึ้น '+(l.p.mode==='rail'?'':l.p.g.ref||''),legCol(l));pin(b.lat,b.lng,'ลง',legCol(l))});
-  map.fitBounds(bb,{padding:MQ.matches?36:80,pitch:MQ.matches?20:40,maxZoom:16});drawWalks(R,j)}
+  map.fitBounds(bb,{padding:fitPad(80),pitch:MQ.matches?20:40,maxZoom:16});drawWalks(R,j)}
 async function jgo(){
   const err=$('err');err.hidden=true;clearJX();
   if(XM.some(k=>MODES[k]))await loadStops().catch(()=>null);
@@ -1233,7 +1233,7 @@ function go(){
     const term=g.d>0?g.L.st[g.L.st.length-1]:g.L.st[0];for(let i=Math.min(g.from,g.to);i<=Math.max(g.from,g.to);i++)ext(g.L.st[i]);
     h+=`<li style="--c:${g.L.c}">${esc(g.L.st[g.from])} → ${esc(g.L.st[g.to])} <small>${esc(g.L.n)} มุ่งหน้า${esc(term)} · ${g.n} สถานี ${Math.round(g.dur)} นาที${g.dep?' · ขบวนถัดไป '+hm(g.dep):''}</small></li>`});
   h+=`</ol><p class="hint">ค่าโดยสารคิดแบบคร่าวๆ อาจไม่ตรงราคาจริง</p><button class="clear">ล้างเส้นทาง</button>`;
-  $('res').innerHTML=h;$('res').hidden=false;map.fitBounds(bb,{padding:80,pitch:45});
+  $('res').innerHTML=h;$('res').hidden=false;map.fitBounds(bb,{padding:fitPad(80),pitch:45});
   $('res').querySelector('.clear').onclick=()=>{route=null;$('res').hidden=true;dimLines(null)};
 }
 Object.keys(ST).sort((a,b)=>a.localeCompare(b,'th')).forEach(s=>{const o=document.createElement('option');o.value=s;$('dl').append(o)});
@@ -1402,8 +1402,10 @@ function sheetH(s){const a=$('sheet'),vh=window.innerHeight,bot=vh-a.getBounding
   return s==='full'?full:s==='half'?Math.min(full,Math.max(peekH(),Math.round(vh*.56))):Math.min(full,peekH())}
 function applySheet(){const a=$('sheet');if(!a)return;if(!MQ.matches){a.style.height='';padMap(0);return}const h=sheetH(SNAP);a.style.height=h+'px';document.documentElement.style.setProperty('--shh',h+'px');padMap(h)}
 function setSheet(s){SNAP=s;applySheet()}
-function padMap(h){if(!map||!map.easeTo)return;try{const P=MQ.matches?{top:70,bottom:Math.min(h,window.innerHeight*.6)+navH(),left:0,right:window.innerWidth>=600?0:0}:{top:0,bottom:0,left:0,right:0};
-  if(MQ.matches&&window.innerWidth>=600){P.bottom=navH()+16;P.left=Math.min(470,window.innerWidth*.55)}map.setPadding?map.setPadding(P):map.easeTo({padding:P,duration:0})}catch(e){}}
+function padMap(h){}
+function fitPad(base){if(typeof MQ==='undefined'||!MQ.matches)return base;const vw=window.innerWidth,vh=window.innerHeight,nh=navH();
+  if(vw>=600)return{top:80,bottom:nh+40,left:Math.min(470,vw*.55)+30,right:70};
+  const sh=Math.min(sheetH(SNAP),vh*.62);return{top:110,bottom:Math.min(vh-260,sh+nh+30),left:30,right:70}}
 (function(){const g=$('grab'),a=$('sheet');if(!g)return;let y0=0,h0=0,mv=0,on=false;
   g.addEventListener('pointerdown',e=>{if(!MQ.matches)return;on=true;mv=0;y0=e.clientY;h0=a.offsetHeight;a.classList.add('drag');try{g.setPointerCapture(e.pointerId)}catch(_){}});
   g.addEventListener('pointermove',e=>{if(!on)return;const dy=e.clientY-y0;mv=Math.max(mv,Math.abs(dy));{const hh=Math.max(120,Math.min(sheetH('full'),h0-dy));a.style.height=hh+'px';document.documentElement.style.setProperty('--shh',hh+'px')}});
@@ -1427,7 +1429,7 @@ function bindBack(el){el.querySelectorAll('[data-back]').forEach(b=>b.onclick=()
 // ===== ตำแหน่งของฉัน =====
 function putMe(){if(!map||!ME)return;const e=document.createElement('div');e.className='me';if(locateMe.mk)locateMe.mk.remove();locateMe.mk=new mapboxgl.Marker({element:e}).setLngLat([ME.lng,ME.lat]).addTo(map)}
 function centerMe(){if(!navigator.geolocation){toastMsg('อุปกรณ์นี้ไม่รองรับการระบุตำแหน่ง');return}
-  navigator.geolocation.getCurrentPosition(p=>{ME={lat:p.coords.latitude,lng:p.coords.longitude};putMe();map.easeTo({center:[ME.lng,ME.lat],zoom:Math.max(map.getZoom(),15)})},
+  navigator.geolocation.getCurrentPosition(p=>{ME={lat:p.coords.latitude,lng:p.coords.longitude};putMe();map.easeTo({center:[ME.lng,ME.lat],zoom:Math.max(map.getZoom(),15),offset:MQ.matches&&window.innerWidth<600?[0,-Math.round((sheetH(SNAP)+navH())/2)]:[0,0]})},
     e=>toastMsg(e.code===1?'ไม่ได้รับอนุญาตให้ใช้ตำแหน่ง เปิดได้ที่ การตั้งค่า > Safari > ตำแหน่ง':'หาตำแหน่งไม่สำเร็จ ลองใหม่อีกครั้ง'),{enableHighAccuracy:true,timeout:15000})}
 // ===== ค้นหาสถานที่ (Mapbox Geocoding) และเลขสาย =====
 async function geocode(v,limit){const u=`https://api.mapbox.com/search/searchbox/v1/forward?q=${encodeURIComponent(v)}&country=th&language=th&limit=${limit||1}&proximity=100.5341,13.7456${limit?'&auto_complete=true':''}&access_token=${CONFIG.TOKEN}`;
