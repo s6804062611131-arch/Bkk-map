@@ -181,7 +181,8 @@ form#pf{display:flex;flex-direction:column;gap:12px;margin:0}
 #res{display:flex;flex-direction:column;gap:10px}
 .jo{border:1px solid transparent;border-bottom-color:var(--line2);border-radius:0;padding:14px 4px;margin:0;background:#fff;cursor:pointer}
 .jo.on{background:var(--fld);border:1px solid var(--line);border-radius:16px;padding:14px;cursor:default}
-.joh{display:flex;align-items:baseline;gap:10px}.joh .jt{font-size:26px;line-height:32px}.joh .jg{flex:1;font-size:13px;color:var(--ink2)}.joh .jf{font-size:17px}
+.joh{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.joh .jt{font-size:26px;line-height:32px}.joh .jf{font-size:17px;white-space:nowrap}
+.jtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.jtags span{font-size:12px;font-weight:600;color:#1E40AF;background:#E6EBFA;border-radius:999px;padding:2px 10px}
 .lgs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 6px}
 .lgs span{height:26px;padding:0 8px;display:inline-flex;align-items:center;border-radius:8px;background:var(--lc,var(--soft));color:var(--lf,var(--ink2));font-size:12px;font-weight:700}
 .lgs i{font-style:normal;color:var(--ink3)}
@@ -209,7 +210,8 @@ form#pf{display:flex;flex-direction:column;gap:12px;margin:0}
   .top .ib{border:0;box-shadow:var(--sh)}
   .mapboxgl-ctrl-top-right{top:calc(60px + var(--st))}
   .mapctl{top:calc(170px + var(--st));right:10px}
-  .mstat{left:12px;top:calc(62px + var(--st))}
+  .mstat{left:12px;top:calc(62px + var(--st));max-width:calc(100% - 24px - 52px);overflow:hidden;white-space:nowrap}
+  .mstat span:last-child{overflow:hidden;text-overflow:ellipsis}
   aside{position:fixed;left:0;right:0;bottom:calc(var(--navh) + var(--sb));height:340px;z-index:7;border:0;border-radius:var(--rl) var(--rl) 0 0;box-shadow:var(--shs);transition:height .25s ease;padding:0}
   aside.drag{transition:none}
   .grab{display:flex;justify-content:center;align-items:center;height:24px;flex-shrink:0;cursor:grab;touch-action:none}
@@ -223,6 +225,7 @@ form#pf{display:flex;flex-direction:column;gap:12px;margin:0}
   .tabs button.on span{font-weight:700}
   #toast{top:calc(64px + var(--st))}
 }
+@media(max-width:380px){.mstat span:last-child{display:none}}
 @media(max-width:599px){.mapctl{top:auto;bottom:calc(var(--shh,340px) + var(--navh) + var(--sb) + 12px);transition:bottom .25s ease}}
 @media(min-width:600px) and (max-width:860px){aside{left:12px;right:auto;width:440px;bottom:calc(var(--navh) + var(--sb) + 12px);border-radius:var(--rl)}}
 </style>
@@ -773,13 +776,14 @@ async function loadRoute(g){
 
 // ----- เลือก/เอาออก -----
 const xLabel=g=>g.from&&g.to?`${g.from} – ${g.to}`:(g.name||'').replace(/^.*?:\s*/,'');
-async function addX(key){
+let JXK=[];
+async function addX(key,opt){
   if(XSEL.some(x=>x.key===key)){remX(key);return}
   if(XSEL.length>=XC.length){xNote(`เลือกได้พร้อมกันสูงสุด ${XC.length} สาย`);return}
   const g=XCAT.list.find(x=>x.key===key);if(!g)return;
   if(!MODES[g.mode])setMode(g.mode,true);
   const it={...g,color:XC.find(c=>!XSEL.some(x=>x.color===c)),loading:true};XSEL.push(it);drawX();renderBrowse();
-  try{Object.assign(it,await loadRoute(g));it.loading=false;if(it.mode==='bus')it.sim=mkSim(it);if(!it.lines.length)it.err='ไม่มีเส้นทางในข้อมูล';fitX(it)}catch(e){it.loading=false;it.err='โหลดไม่สำเร็จ'}
+  try{Object.assign(it,await loadRoute(g));it.loading=false;if(it.mode==='bus')it.sim=mkSim(it);if(!it.lines.length)it.err='ไม่มีเส้นทางในข้อมูล';if(!(opt&&opt.noFit))fitX(it)}catch(e){it.loading=false;it.err='โหลดไม่สำเร็จ'}
   drawX()}
 function remX(key){const i=XSEL.findIndex(x=>x.key===key);if(i>=0)XSEL.splice(i,1);drawX();renderBrowse()}
 function fitX(it){if(!map||!it.lines||!it.lines.length)return;const bb=new mapboxgl.LngLatBounds();it.lines.forEach(l=>l.forEach(p=>bb.extend(p)));map.fitBounds(bb,{padding:70,pitch:30,maxZoom:15})}
@@ -1125,13 +1129,13 @@ async function jplan(A,B,opt){const ban=opt&&opt.ban&&opt.ban.size?opt.ban:null;
   if(!JN||JN.withBus!==!!BS)buildJN();const J=JN,t=now();
   const acc=(p)=>{let o=J.near(p.lat,p.lng,MAX_ACCESS);if(!o.length)o=J.near(p.lat,p.lng,MAX_ACCESS*2);return o};
   const O=acc(A),D=acc(B),all=[];
-  const direct=dM(A,B);if(direct<2500)all.push({legs:[{t:'walk',m:direct,from:'orig',to:'dest',min:wmin(direct)}],time:wmin(direct),fare:0,walk:direct,wait:0,rides:0,eta:t+wmin(direct)*60,sig:'walk'});
+  const direct=dM(A,B);if(direct<1500)all.push({legs:[{t:'walk',m:direct,from:'orig',to:'dest',min:wmin(direct)}],time:wmin(direct),fare:0,walk:direct,wait:0,rides:0,eta:t+wmin(direct)*60,sig:'walk'});
   if(O.length&&D.length)[{walkW:1,fareW:0},{walkW:3,fareW:0},{walkW:1,fareW:.5},{walkW:1,fareW:0,noBus:1},{walkW:1,fareW:0,noRail:1}].forEach(o=>raptor(J,O,D,t,ban?{...o,ban}:o).forEach(j=>all.push(j)));
   const uniq=new Map();all.forEach(j=>{if(!uniq.has(j.sig)||uniq.get(j.sig).time>j.time)uniq.set(j.sig,j)});
   let L=[...uniq.values()].sort((a,b)=>a.time-b.time);
   const fastest=L.length?L[0].time:0;L=L.filter(j=>j.time<=fastest*2+15).slice(0,6);
-  const tag=(f,name)=>{if(!L.length)return;const b=L.reduce((x,y)=>f(y)<f(x)?y:x);(b.tags=b.tags||[]).push(name)};
-  tag(j=>j.time,'เร็วที่สุด');tag(j=>j.fare*1000+j.time,'ถูกที่สุด');tag(j=>j.walk*10+j.time,'เดินน้อยที่สุด');tag(j=>j.rides*1000+j.time,'เปลี่ยนรถน้อยที่สุด');
+  const tag=(f,name,rideOnly)=>{const C=rideOnly?L.filter(j=>j.rides>0):L;if(!C.length)return;const b=C.reduce((x,y)=>f(y)<f(x)?y:x);(b.tags=b.tags||[]).push(name)};
+  tag(j=>j.time,'เร็วที่สุด');tag(j=>j.fare*1000+j.time,'ถูกที่สุด',1);tag(j=>j.walk*10+j.time,'เดินน้อยที่สุด',1);tag(j=>j.rides*1000+j.time,'เปลี่ยนรถน้อยที่สุด',1);
   return{L,J,A,B,withBus:!!BS}}
 const legName=l=>l.p.mode==='rail'?l.p.L.n:(MODE_N[l.p.mode]+' '+(l.p.g.ref||l.p.g.name));
 const legCol=l=>l.p.mode==='rail'?l.p.L.c:JCOL[l.p.mode];
@@ -1149,7 +1153,7 @@ function renderJ(R){JRES=R;const J=R.J;
   h+=`<p class="estn"><span class="ds est">ESTIMATED</span><span>เวลาและค่าโดยสารเป็นค่าประมาณ ไม่ใช่ GPS · รถไฟฟ้าคิดจากความถี่เดินรถ รถเมล์/เรือ/รถตู้/สองแถวใช้ค่าเฉลี่ย ยังไม่มีตารางทางการ</span></p>`;
   if(XM.some(k=>MODES[k])&&!R.withBus)h+='<p class="hint">ยังไม่ได้นำรถเมล์/เรือมาคิด เพราะยังไม่มีไฟล์ข้อมูลรถเมล์ในเว็บ (รัน bus.yml บน GitHub)</p>';
   if(!R.L.length)h+='<p class="hint">ไม่พบเส้นทางด้วยประเภทการเดินทางที่เลือก ลองเปิดประเภทเพิ่มด้านบน</p>';
-  h+=L.map((j,i)=>{const k=R.L.indexOf(j);return`<div class="jo${i?'':' on'}" data-i="${k}"><div class="joh"><b class="jt">${mins(j.time*60)}</b><span class="jg">${j.tags?esc(j.tags.join(' · ')):''}</span><b class="jf">≈ ${Math.round(j.fare)} ฿</b></div>`+
+  h+=L.map((j,i)=>{const k=R.L.indexOf(j);return`<div class="jo${i?'':' on'}" data-i="${k}"><div class="joh"><b class="jt">${mins(j.time*60)}</b><b class="jf">${j.fare?'≈ '+Math.round(j.fare)+' ฿':'ไม่มีค่าโดยสาร'}</b></div>`+(j.tags?`<div class="jtags">${j.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:'')+
     `<div class="lgs">${j.legs.map(legChip).join('<i>›</i>')}</div>`+
     `<div class="jm">ถึงประมาณ ${hm(j.eta)} · เดิน ${Math.round(j.walk)} ม. · ${j.rides>1?'เปลี่ยนรถ '+(j.rides-1)+' ครั้ง':j.rides?'ไม่ต้องเปลี่ยนรถ':'เดินอย่างเดียว'}${j.rides?` · รอรถ ≈ ${Math.round(j.wait)} นาที`:''}</div><ol class="steps">`+
     j.legs.map(l=>l.t==='walk'?`<li style="--c:${JCOL.walk}">เดิน ${Math.round(l.m)} ม. <small>${esc(placeName(J,R,l.from))} → ${esc(placeName(J,R,l.to))} · ≈ ${Math.max(1,Math.round(l.min))} นาที</small></li>`
@@ -1158,21 +1162,22 @@ function renderJ(R){JRES=R;const J=R.J;
   const box=$('res');box.innerHTML=h;box.hidden=false;
   box.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{JSORT=b.dataset.s;renderJ(R)});
   box.querySelectorAll('.jo').forEach(o=>o.onclick=e=>{if(e.target.closest('button')||o.classList.contains('on'))return;box.querySelectorAll('.jo').forEach(x=>x.classList.toggle('on',x===o));showJ(R.L[+o.dataset.i])});
-  box.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{showJ(R.L[+b.dataset.j]);if(MQ.matches)setSheet('peek')});
+  box.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{if(MQ.matches)setSheet('peek');showJ(R.L[+b.dataset.j])});
   box.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{JRES=R;showJ(R.L[+b.dataset.lv]);startLive(R.L[+b.dataset.lv])});
-  $('jclr').onclick=()=>{route=null;box.hidden=true;dimLines(null);JMK.forEach(m=>m.remove());JMK=[];if(map.getSource('jw'))map.getSource('jw').setData(FC([]));if(MQ.matches)setSheet('peek')};
-  if(L.length)showJ(L[0])}
+  $('jclr').onclick=()=>{route=null;box.hidden=true;dimLines(null);JMK.forEach(m=>m.remove());JMK=[];clearJX();if(map.getSource('jw'))map.getSource('jw').setData(FC([]));if(MQ.matches)setSheet('peek')};
+  if(L.length&&!renderJ.noShow)showJ(L[0])}
 let JMK=[];
+function clearJX(){const k=JXK;JXK=[];k.forEach(x=>{if(XSEL.some(y=>y.key===x))remX(x)})}
 async function showJ(j){const R=JRES,J=R.J;JMK.forEach(m=>m.remove());JMK=[];
   const rails=j.legs.filter(l=>l.t==='ride'&&l.p.mode==='rail');route={legs:rails.map(l=>({L:l.p.L,walk:false}))};
   dimLines(rails.length?new Set(rails.map(l=>l.p.L.id)):null);
-  for(const l of j.legs)if(l.t==='ride'&&l.p.g&&!XSEL.some(x=>x.key===l.p.g.key))await addX(l.p.g.key);
+  clearJX();for(const l of j.legs)if(l.t==='ride'&&l.p.g&&!XSEL.some(x=>x.key===l.p.g.key)){await addX(l.p.g.key,{noFit:true});if(XSEL.some(x=>x.key===l.p.g.key))JXK.push(l.p.g.key)}
   const bb=new mapboxgl.LngLatBounds(),pin=(lat,lng,txt,c)=>{bb.extend([lng,lat]);const e=document.createElement('div');e.className='bpin';e.style.background=c||'#15181d';e.textContent=txt;JMK.push(new mapboxgl.Marker({element:e,anchor:'bottom'}).setLngLat([lng,lat]).addTo(map))};
   pin(R.A.lat,R.A.lng,'ต้นทาง');pin(R.B.lat,R.B.lng,'ปลายทาง');
   j.legs.forEach(l=>{if(l.t!=='ride')return;const a=J.N[l.p.stops[l.bi]],b=J.N[l.p.stops[l.ai]];pin(a.lat,a.lng,'ขึ้น '+(l.p.mode==='rail'?'':l.p.g.ref||''),legCol(l));pin(b.lat,b.lng,'ลง',legCol(l))});
   map.fitBounds(bb,{padding:80,pitch:40,maxZoom:16});drawWalks(R,j)}
 async function jgo(){
-  const err=$('err');err.hidden=true;
+  const err=$('err');err.hidden=true;clearJX();
   if(XM.some(k=>MODES[k]))await loadStops().catch(()=>null);
   const va=$('fA').value.trim(),vb=$('fB').value.trim(),fail=t=>{err.textContent=t;err.hidden=false};
   if(!vb){fail('ใส่ปลายทางก่อน');$('fB').focus();return}
@@ -1185,7 +1190,7 @@ async function jgo(){
   if(!A||!B){fail(`ไม่พบ${!A?'ต้นทาง':'ปลายทาง'} "${!A?va:vb}" ลองเลือกจากรายการ หรือพิมพ์ชื่อสถานที่ให้ชัดขึ้น`);return}
   if(dM(A,B)<50){err.textContent='ต้นทางกับปลายทางเป็นที่เดียวกัน';err.hidden=false;return}
   $('res').innerHTML='<p class="hint">กำลังคำนวณเส้นทาง…</p>';$('res').hidden=false;
-  try{renderJ(await jplan(A,B));addHist(A,B);renderQuick();if(MQ.matches){setSheet('half');requestAnimationFrame(()=>{const sc=$('sc'),r=$('res');sc.scrollTo({top:r.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-8,behavior:'smooth'})})}}catch(e){console.error(e);$('res').innerHTML='<p class="hint">คำนวณเส้นทางไม่สำเร็จ ลองใหม่อีกครั้ง</p>'}}
+  try{const RR=await jplan(A,B);renderJ.noShow=true;renderJ(RR);renderJ.noShow=false;addHist(A,B);renderQuick();if(MQ.matches)setSheet('half');if(RR.L.length)showJ(RR.L.slice().sort((a,b)=>JSK[JSORT][0](a)-JSK[JSORT][0](b))[0]);if(MQ.matches){requestAnimationFrame(()=>{const sc=$('sc'),r=$('res');sc.scrollTo({top:r.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-8,behavior:'smooth'})})}}catch(e){console.error(e);$('res').innerHTML='<p class="hint">คำนวณเส้นทางไม่สำเร็จ ลองใหม่อีกครั้ง</p>'}}
 function locateMe(){const err=$('err');err.hidden=true;
   if(!navigator.geolocation){err.textContent='อุปกรณ์นี้ไม่รองรับการระบุตำแหน่ง';err.hidden=false;return}
   $('fA').value='กำลังหาตำแหน่ง…';
@@ -1398,7 +1403,7 @@ function sheetH(s){const a=$('sheet'),vh=window.innerHeight,bot=vh-a.getBounding
 function applySheet(){const a=$('sheet');if(!a)return;if(!MQ.matches){a.style.height='';padMap(0);return}const h=sheetH(SNAP);a.style.height=h+'px';document.documentElement.style.setProperty('--shh',h+'px');padMap(h)}
 function setSheet(s){SNAP=s;applySheet()}
 function padMap(h){if(!map||!map.easeTo)return;try{const P=MQ.matches?{top:70,bottom:Math.min(h,window.innerHeight*.6)+navH(),left:0,right:window.innerWidth>=600?0:0}:{top:0,bottom:0,left:0,right:0};
-  if(MQ.matches&&window.innerWidth>=600){P.bottom=navH()+16;P.left=Math.min(470,window.innerWidth*.55)}map.easeTo({padding:P,duration:250})}catch(e){}}
+  if(MQ.matches&&window.innerWidth>=600){P.bottom=navH()+16;P.left=Math.min(470,window.innerWidth*.55)}map.setPadding?map.setPadding(P):map.easeTo({padding:P,duration:0})}catch(e){}}
 (function(){const g=$('grab'),a=$('sheet');if(!g)return;let y0=0,h0=0,mv=0,on=false;
   g.addEventListener('pointerdown',e=>{if(!MQ.matches)return;on=true;mv=0;y0=e.clientY;h0=a.offsetHeight;a.classList.add('drag');try{g.setPointerCapture(e.pointerId)}catch(_){}});
   g.addEventListener('pointermove',e=>{if(!on)return;const dy=e.clientY-y0;mv=Math.max(mv,Math.abs(dy));{const hh=Math.max(120,Math.min(sheetH('full'),h0-dy));a.style.height=hh+'px';document.documentElement.style.setProperty('--shh',hh+'px')}});
@@ -1425,17 +1430,20 @@ function centerMe(){if(!navigator.geolocation){toastMsg('อุปกรณ์�
   navigator.geolocation.getCurrentPosition(p=>{ME={lat:p.coords.latitude,lng:p.coords.longitude};putMe();map.easeTo({center:[ME.lng,ME.lat],zoom:Math.max(map.getZoom(),15)})},
     e=>toastMsg(e.code===1?'ไม่ได้รับอนุญาตให้ใช้ตำแหน่ง เปิดได้ที่ การตั้งค่า > Safari > ตำแหน่ง':'หาตำแหน่งไม่สำเร็จ ลองใหม่อีกครั้ง'),{enableHighAccuracy:true,timeout:15000})}
 // ===== ค้นหาสถานที่ (Mapbox Geocoding) และเลขสาย =====
-async function geocode(v,limit){const u=`https://api.mapbox.com/search/geocode/v6/forward?q=${encodeURIComponent(v)}&country=th&language=th&limit=${limit||1}&proximity=100.5341,13.7456${limit?'&autocomplete=true':''}&access_token=${CONFIG.TOKEN}`;
+async function geocode(v,limit){const u=`https://api.mapbox.com/search/searchbox/v1/forward?q=${encodeURIComponent(v)}&country=th&language=th&limit=${limit||1}&proximity=100.5341,13.7456${limit?'&auto_complete=true':''}&access_token=${CONFIG.TOKEN}`;
   const r=await fetch(u);if(!r.ok)throw new Error('geo '+r.status);const j=await r.json();
   return(j.features||[]).map(f=>{const p=f.properties||{},c=f.geometry.coordinates;const label=[p.name,p.place_formatted].filter(Boolean).join(', ')||p.full_address||v;return{lat:c[1],lng:c[0],label}})}
 async function geoPlace(v){if(HPL[v])return HPL[v];try{const f=(await geocode(v))[0];if(!f)return null;return HPL[v]={lat:f.lat,lng:f.lng,label:v}}catch(e){return null}}
 function geoSuggest(inp){clearTimeout(geoSuggest.t);const v=inp.value.trim();if(v.length<2||resolvePlace(v))return;
   geoSuggest.t=setTimeout(async()=>{try{const L=await geocode(v,5),dl=$('dl');dl.querySelectorAll('.geo').forEach(o=>o.remove());
     L.forEach(f=>{HPL[f.label]={lat:f.lat,lng:f.lng,label:f.label};const o=document.createElement('option');o.value=f.label;o.className='geo';dl.prepend(o)})}catch(e){}},350)}
-async function tryRoute(v){const m=v.trim().match(/^(?:สาย\s*)?([0-9]{1,3}[ก-ฮA-Za-z]?(?:[-/][0-9A-Za-zก-ฮ]+)?)$/);if(!m)return false;
-  try{await loadCat()}catch(e){return false}if(!XCAT)return false;const ref=m[1],hits=XCAT.list.filter(g=>String(g.ref)===ref);if(!hits.length)return false;
-  const g=hits[0];if(!MODES[g.mode])setMode(g.mode,true);xTab=g.mode;xQ=ref;$('xq').value=ref;
-  showTab('lines');renderBrowse();if(!XSEL.some(x=>x.key===g.key))await addX(g.key);return true}
+function refKeys(r){r=String(r||'').toLowerCase().trim();if(!r)return[];const k=[r],m=r.match(/^(.+?)\s*\((.+)\)$/);if(m)k.push(m[1].trim(),m[2].trim());return k}
+async function tryRoute(v){const m=v.trim().match(/^(?:สาย\s*)?([a-zก-ฮ]{0,4}\s?[0-9]{1,4}[a-zก-ฮ]{0,3}(?:-[0-9a-zก-ฮ]+)?)$/i);if(!m)return false;
+  try{await loadCat()}catch(e){return false}if(!XCAT)return false;const ref=m[1].toLowerCase().replace(/\s+/g,'');
+  const rank=g=>(/bmta|ขสมก/i.test(g.op)?0:/tsb|thai smile|smile bus/i.test(g.op)?1:2)+(refKeys(g.ref)[0]===ref?0:0.5);
+  const hits=XCAT.list.filter(g=>refKeys(g.ref).some(k=>k.replace(/\s+/g,'')===ref)).sort((a,b)=>rank(a)-rank(b));if(!hits.length)return false;
+  const g=hits[0];if(!MODES[g.mode])setMode(g.mode,true);xTab=g.mode;xQ=ref;$('xq').value=m[1];
+  showTab('lines');renderBrowse();if(!XSEL.some(x=>x.key===g.key))await addX(g.key);if(hits.length>1)xNote(`พบ ${hits.length} สายที่ใช้เลข ${m[1]} แสดงสาย ${g.ref} ${g.op?'('+g.op+')':''} ก่อน เลือกสายอื่นจากรายการได้`);return true}
 
 $('bell').onclick=()=>showTab('notif');$('profBtn').onclick=()=>showTab('prof');$('lyr').onclick=()=>showTab('lines');$('ctr').onclick=centerMe;bindBack($('t-lines'));
 ['fA','fB'].forEach(id=>$(id).addEventListener('input',e=>geoSuggest(e.target)));

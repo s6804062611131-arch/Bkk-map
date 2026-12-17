@@ -31,7 +31,7 @@ jobs:
 
           def q(query, fatal=True, rounds=4):
               if FAKE:
-                  f = 'allstops.json' if 'area' in query else 'tags.json' if 'out tags' in query else 'geom.json'
+                  f = 'allstops.json' if 'bus_stop' in query else 'tags.json' if 'out tags' in query else 'geom.json'
                   return json.load(open(os.path.join(FAKE, f))) if os.path.exists(os.path.join(FAKE, f)) else {'elements': []}
               for attempt in range(rounds):
                   for u in EPS:
@@ -163,11 +163,21 @@ jobs:
           def main():
               # ป้ายรถเมล์ทุกป้ายในประเทศไทยที่มีใน OpenStreetMap (รวมป้ายที่ไม่ได้ผูกกับสาย)
               sel = '(node["highway"="bus_stop"]{a};node["public_transport"="platform"]["bus"="yes"]{a};node["amenity"="bus_station"]{a};);out;'
-              j = q('[out:json][timeout:600];area["ISO3166-1"="TH"][admin_level=2]->.a;' + sel.format(a='(area.a)'), fatal=False, rounds=2)
-              if j is None:
-                  print('ดึงป้ายทั้งประเทศไม่สำเร็จ ใช้เฉพาะกรุงเทพฯ และปริมณฑล', flush=True)
-                  j = q('[out:json][timeout:300];' + sel.format(a='(' + BB + ')'), fatal=False, rounds=2) or {'elements': []}
-              allst = j['elements']
+              # แบ่งดึงทีละภูมิภาค เพื่อไม่ให้คำขอใหญ่เกินจน Overpass ล้มทั้งชุด
+              REG = [('กรุงเทพฯ และปริมณฑล', '13.45,100.2,14.1,100.95'), ('ภาคกลางตอนล่าง/ตะวันออก', '11.5,98.9,13.45,103.0'),
+                     ('ภาคกลางตอนบน', '14.1,98.9,15.6,101.6'), ('ภาคกลางรอบกรุงเทพฯ', '13.45,98.9,14.1,100.2'),
+                     ('ภาคกลางรอบกรุงเทพฯ (ตะวันออก)', '13.45,100.95,14.1,103.0'), ('ภาคตะวันออกเฉียงเหนือ', '14.1,101.6,18.5,105.7'),
+                     ('ภาคเหนือ', '15.6,97.3,20.5,101.6'), ('ภาคเหนือตอนบนตะวันออก', '18.5,101.6,20.5,105.7'),
+                     ('ภาคใต้', '5.6,97.3,11.5,102.2'), ('ภาคตะวันตก', '11.5,97.3,14.1,98.9'), ('ภาคตะวันออกสุด', '11.5,103.0,14.1,103.6')]
+              allst, failed = [], []
+              for nm, bb in REG:
+                  j = q('[out:json][timeout:300];' + sel.format(a='(' + bb + ')'), fatal=False, rounds=3)
+                  if j is None:
+                      failed.append(nm); continue
+                  allst += j['elements']
+                  print('ป้าย', nm, len(j['elements']), flush=True)
+              if failed:
+                  print('ภูมิภาคที่ดึงไม่สำเร็จ:', ', '.join(failed), flush=True)
               for e in allst:
                   if e.get('type') == 'node' and 'lat' in e:
                       stop_id(e['lat'], e['lon'], stop_name(e.get('tags') or {}))
@@ -237,6 +247,22 @@ jobs:
                               'w': len(lines), 'q': D['q'], 'qi': qi})
               json.dump({'t': time.strftime('%Y-%m-%d'), 'src': 'OpenStreetMap contributors (ODbL)', 'list': idx},
                         open(os.path.join(OUT, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+              # ป้ายที่ไม่มีชื่อ: ตั้งชื่อตามป้ายที่มีชื่อซึ่งอยู่ใกล้ที่สุดในระยะ 250 ม.
+              NG = {}
+              for i, s in enumerate(STOPS):
+                  if s[2]: NG.setdefault((int(s[0] / .0025), int(s[1] / .0025)), []).append(i)
+              named_near = 0
+              for s in STOPS:
+                  if s[2]: continue
+                  cx, cy = int(s[0] / .0025), int(s[1] / .0025); best = None
+                  for a in (cx - 1, cx, cx + 1):
+                      for b in (cy - 1, cy, cy + 1):
+                          for i in NG.get((a, b), []):
+                              d = dist(s, STOPS[i])
+                              if d <= 250 and (best is None or d < best[0]): best = (d, STOPS[i][2])
+                  if best:
+                      s[2] = 'ใกล้ป้าย ' + best[1]; named_near += 1
+              print('ตั้งชื่อป้ายตามป้ายใกล้เคียง', named_near, flush=True)
               json.dump({'s': STOPS}, open(os.path.join(OUT, 'stops.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
               print('เสร็จ: สาย', len(idx), 'ป้าย', len(STOPS), 'สายที่ไม่มีเส้นทาง', sum(1 for x in idx if not x['w']),
                     'สายที่ไม่มีลำดับป้าย', sum(1 for x in idx if not x['q']))
