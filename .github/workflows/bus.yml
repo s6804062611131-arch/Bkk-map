@@ -141,8 +141,37 @@ jobs:
               return P
 
 
+          def orient_chain(ways, gap=60):
+              """ต่อ way ตามลำดับสมาชิกใน relation (= ลำดับที่รถวิ่ง) กลับด้าน way ให้ต่อกัน ขาดเกิน gap ม. ก็แยกเป็นช่วงใหม่แต่ยังคงลำดับ"""
+              pcs, cur = [], None
+              for w in ways:
+                  if len(w) < 2: continue
+                  if cur is None:
+                      cur = list(w); first = True; continue
+                  e = cur[-1]
+                  if first and min(dist(cur[0], w[0]), dist(cur[0], w[-1])) + 1 < min(dist(e, w[0]), dist(e, w[-1])):
+                      cur = cur[::-1]; e = cur[-1]
+                  first = False
+                  ww = list(w) if dist(e, w[0]) <= dist(e, w[-1]) else list(w[::-1])
+                  if dist(e, ww[0]) > gap:
+                      pcs.append(cur); cur = ww
+                  else:
+                      cur += ww[1:]
+              if cur: pcs.append(cur)
+              return pcs
+
+
+          def along(pcs):
+              seq = []
+              for p in pcs:
+                  for i in stops_along(p):
+                      if not seq or seq[-1] != i: seq.append(i)
+              return seq
+
+
           def stops_along(line, maxd=30):
-              """ป้ายทั้งหมดที่อยู่ห่างแนวเส้นทางไม่เกิน maxd ม. เรียงตามระยะทางบนเส้น"""
+              """ป้ายที่อยู่ห่างแนวเส้นทางไม่เกิน maxd ม. เรียงตามระยะทางบนเส้น
+              ไทยขับชิดซ้าย ป้ายของทิศนี้อยู่ฝั่งซ้ายของทิศที่รถวิ่ง: ป้ายที่อยู่ทางขวาเกิน 4 ม. เป็นป้ายของอีกทิศ จึงไม่นับ"""
               best, acc = {}, 0.0
               for a, b in zip(line, line[1:]):
                   seg = dist(a, b)
@@ -154,6 +183,7 @@ jobs:
                           for i in GRID.get((cx, cy), []):
                               s = STOPS[i]; px, py = (s[1] - a[1]) * 111320 * k, (s[0] - a[0]) * 111320
                               t = max(0, min(1, (px * bx + py * by) / (seg * seg))); d = math.hypot(px - t * bx, py - t * by)
+                              if (bx * py - by * px) / seg < -4: continue
                               if d <= maxd and (i not in best or d < best[i][1]): best[i] = (acc + t * seg, d)
                   acc += seg
               seq = [i for i, _ in sorted(best.items(), key=lambda x: x[1][0])]
@@ -198,7 +228,7 @@ jobs:
               routes = sorted(G.values(), key=lambda g: (g['m'], [int(x) if x.isdigit() else x for x in re.split(r'(\d+)', g['ref'] or g['name'])]))
               rel2route = {i: n for n, g in enumerate(routes) for i in g['ids']}
               print('สายทั้งหมด', len(routes), 'relation', len(rel2route), flush=True)
-              data = {n: {'ways': {}, 'stops': [], 'q': []} for n in range(len(routes))}
+              data = {n: {'rels': [], 'stops': [], 'q': []} for n in range(len(routes))}
               ids = list(rel2route)
               for b in range(0, len(ids), 40):
                   part = ids[b:b + 40]
@@ -207,12 +237,11 @@ jobs:
                   for e in j['elements']:
                       if e['type'] != 'relation' or e['id'] not in rel2route:
                           continue
-                      n = rel2route[e['id']]; D = data[n]; seq = []
+                      n = rel2route[e['id']]; D = data[n]; seq = []; ways = []
                       for m in e.get('members', []):
                           role = m.get('role') or ''
                           if m['type'] == 'way' and m.get('geometry') and 'platform' not in role:
-                              if m['ref'] not in D['ways']:
-                                  D['ways'][m['ref']] = [(p['lat'], p['lon']) for p in m['geometry'] if p]
+                              ways.append([(p['lat'], p['lon']) for p in m['geometry'] if p])
                           elif m['type'] == 'node' and ('stop' in role or 'platform' in role) and 'lat' in m:
                               t = names.get(m['ref'], {}); nm = stop_name(t)
                               p = (m['lat'], m['lon'])
@@ -221,26 +250,33 @@ jobs:
                               sid = stop_id(p[0], p[1], nm)
                               if not seq or seq[-1] != sid:
                                   seq.append(sid)
-                      if len(seq) >= 2 and seq not in D['q']:
-                          D['q'].append(seq)
+                      D['rels'].append({'ways': ways, 'seq': seq})
                   print('ดึงแล้ว', min(b + 40, len(ids)), '/', len(ids), flush=True)
                   time.sleep(0 if FAKE else 3)
               os.makedirs(os.path.join(OUT, 'r'), exist_ok=True)
               idx = []
               for n, g in enumerate(routes):
-                  D = data[n]; lines = [simplify(l) for l in chain_tol([w for w in D['ways'].values() if len(w) > 1])]
-                  lines = [l for l in lines if len(l) > 1]
-                  # ลำดับป้ายจากแนวเส้นทางจริง: ใช้เมื่อได้ป้ายมากกว่าลำดับที่ระบุไว้ใน relation
-                  inf = [sq for sq in (stops_along(l) for l in lines) if len(sq) >= 2]
-                  n_inf, n_rel = sum(len(x) for x in inf), max([len(x) for x in D['q']] or [0])
-                  qi = 0
-                  if inf and n_inf > n_rel:
-                      D['q'] = [x for sq in inf for x in (sq, sq[::-1])]; qi = 1
-                      have = {(round(a, 4), round(b, 4)) for a, b, _ in D['stops']}
-                      for sq in inf:
-                          for i in sq:
-                              a, b, nm = STOPS[i]
-                              if (round(a, 4), round(b, 4)) not in have: D['stops'].append((a, b, nm)); have.add((round(a, 4), round(b, 4)))
+                  D = data[n]; lines, pats, qi = [], [], 0
+                  for R in D['rels']:
+                      pcs = [p for p in (simplify(p) for p in orient_chain(R['ways'])) if len(p) > 1]
+                      lines += pcs
+                      inf, rel = along(pcs), R['seq']
+                      use = inf if len(inf) > len(rel) else rel
+                      if use is inf and inf: qi = 1
+                      if len(use) >= 2: pats.append(use)
+                      # relation เดียวที่ไม่ใช่วงรอบ: ทำขากลับจากเส้นเดียวกันวิ่งย้อน (ป้ายฝั่งซ้ายของขากลับ)
+                      # ถ้าขากลับเจอป้ายน้อยกว่า 1/3 ของขาไป แปลว่าเส้นนี้เป็นช่องจราจรทางเดียว ไม่ทำขากลับ
+                      if len(D['rels']) == 1 and pcs and dist(pcs[0][0], pcs[-1][-1]) > 400:
+                          rinf = along([p[::-1] for p in pcs[::-1]])
+                          if len(rinf) >= 2 and len(rinf) * 3 >= len(use): pats.append(rinf)
+                  D['q'] = []
+                  for p in pats:
+                      if p not in D['q']: D['q'].append(p)
+                  have = {(round(a, 4), round(b, 4)) for a, b, _ in D['stops']}
+                  for sq in D['q']:
+                      for i in sq:
+                          a, b, nm = STOPS[i]
+                          if (round(a, 4), round(b, 4)) not in have: D['stops'].append((a, b, nm)); have.add((round(a, 4), round(b, 4)))
                   json.dump({'l': [enc(l) for l in lines], 's': [[round(a, 5), round(b, 5), nm] for a, b, nm in D['stops']]},
                             open(os.path.join(OUT, 'r', f'{n}.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
                   idx.append({'n': n, 'k': g['k'], 'm': g['m'], 'ref': g['ref'], 'name': g['name'], 'from': g['from'], 'to': g['to'], 'op': g['op'],
