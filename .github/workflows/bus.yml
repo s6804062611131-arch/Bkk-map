@@ -161,6 +161,32 @@ jobs:
               return pcs
 
 
+          def plen(p):
+              return sum(dist(a, b) for a, b in zip(p, p[1:]))
+
+
+          def order_pieces(pcs):
+              """ต่อช่วงของ relation ให้เป็นทางเดียวต่อเนื่อง (บาง relation เรียง way ไม่ตรงทางที่รถวิ่ง)
+              เริ่มจากปลายที่ไม่ต่อกับช่วงอื่น แล้วต่อช่วงที่ปลายใกล้ที่สุดทีละช่วง (กลับด้านได้)
+              คืนค่า (ทาง, คะแนนทิศ) คะแนนทิศ = ความยาวที่วิ่งตามทิศเดิมใน relation ลบความยาวที่วิ่งกลับด้าน"""
+              if len(pcs) < 2: return pcs, sum(plen(p) for p in pcs)
+              n = len(pcs)
+              def lone(pt, i): return all(j == i or min(dist(pt, pcs[j][0]), dist(pt, pcs[j][-1])) > 300 for j in range(n))
+              ring = lambda p: dist(p[0], p[-1]) < 30   # วงรอบเล็ก (จุดกลับรถ) ไม่ใช่ปลายทาง
+              term = [(i, e) for i in range(n) for e in (0, 1) if not ring(pcs[i]) and lone(pcs[i][-1 if e else 0], i)]
+              i0, e0 = term[0] if term else (0, 0)
+              out, vote, left = [pcs[i0][::-1] if e0 else pcs[i0]], (-1 if e0 else 1) * plen(pcs[i0]), set(range(n)) - {i0}
+              while left:
+                  e = out[-1][-1]
+                  k, r = min(((j, r) for j in left for r in (0, 1)), key=lambda x: dist(e, pcs[x[0]][-1 if x[1] else 0]))
+                  out.append(pcs[k][::-1] if r else pcs[k]); vote += (-1 if r else 1) * plen(pcs[k]); left.discard(k)
+              return out, vote
+
+
+          def flip(pcs):
+              return [p[::-1] for p in pcs[::-1]]
+
+
           def along(pcs):
               seq = []
               for p in pcs:
@@ -257,8 +283,24 @@ jobs:
               idx = []
               for n, g in enumerate(routes):
                   D = data[n]; lines, pats, qi = [], [], 0
+                  paths = []
                   for R in D['rels']:
-                      pcs = [p for p in (simplify(p) for p in orient_chain(R['ways'])) if len(p) > 1]
+                      pcs, vote = order_pieces([p for p in (simplify(p) for p in orient_chain(R['ways'])) if len(p) > 1])
+                      if not pcs: continue
+                      sq = [STOPS[i] for i in R['seq']]
+                      if len(sq) >= 2:   # ป้ายใน relation บอกทิศได้ชัดที่สุด
+                          fwd = dist(sq[0], pcs[0][0]) + dist(sq[-1], pcs[-1][-1]) <= dist(sq[0], pcs[-1][-1]) + dist(sq[-1], pcs[0][0])
+                          vote = abs(vote) + 1e9 if fwd else -abs(vote) - 1e9
+                      if vote < 0: pcs, vote = flip(pcs), -vote
+                      paths.append([R, pcs, vote])
+                  # สองทิศของสายเดียวกันต้องวิ่งสวนกัน: ถ้าออกมาทิศเดียวกัน กลับทิศอันที่หลักฐานอ่อนกว่า
+                  for a in range(len(paths)):
+                      for b in range(a + 1, len(paths)):
+                          A, B = paths[a][1], paths[b][1]
+                          if dist(A[0][0], B[0][0]) < 1500 and dist(A[-1][-1], B[-1][-1]) < 1500 and dist(A[0][0], A[-1][-1]) > 3000:
+                              w = a if paths[a][2] < paths[b][2] else b
+                              paths[w][1] = flip(paths[w][1])
+                  for R, pcs, _ in paths:
                       li = list(range(len(lines), len(lines) + len(pcs))); lines += pcs
                       inf, rel = along(pcs), R['seq']
                       use = inf if len(inf) > len(rel) else rel
