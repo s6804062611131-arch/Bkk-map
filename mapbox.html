@@ -1175,7 +1175,7 @@ async function showJ(j){const R=JRES,J=R.J;JMK.forEach(m=>m.remove());JMK=[];
   const bb=new mapboxgl.LngLatBounds(),pin=(lat,lng,txt,c)=>{bb.extend([lng,lat]);const e=document.createElement('div');e.className='bpin';e.style.background=c||'#15181d';e.textContent=txt;JMK.push(new mapboxgl.Marker({element:e,anchor:'bottom'}).setLngLat([lng,lat]).addTo(map))};
   pin(R.A.lat,R.A.lng,'ต้นทาง');pin(R.B.lat,R.B.lng,'ปลายทาง');
   j.legs.forEach(l=>{if(l.t!=='ride')return;const a=J.N[l.p.stops[l.bi]],b=J.N[l.p.stops[l.ai]];pin(a.lat,a.lng,'ขึ้น '+(l.p.mode==='rail'?'':l.p.g.ref||''),legCol(l));pin(b.lat,b.lng,'ลง',legCol(l))});
-  map.fitBounds(bb,{padding:80,pitch:40,maxZoom:16});drawWalks(R,j)}
+  map.fitBounds(bb,{padding:MQ.matches?36:80,pitch:MQ.matches?20:40,maxZoom:16});drawWalks(R,j)}
 async function jgo(){
   const err=$('err');err.hidden=true;clearJX();
   if(XM.some(k=>MODES[k]))await loadStops().catch(()=>null);
