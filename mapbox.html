@@ -886,6 +886,21 @@ function mkSim(it){
   pieces.sort((a,b)=>b.len-a.len);
   const at=(pc,s)=>{const c=pc.c;s=Math.max(0,Math.min(pc.len,s));let lo=0,hi=c.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(c[m]<=s)lo=m;else hi=m}
     const f=(s-c[lo])/((c[hi]-c[lo])||1),A=pc.P[lo],B=pc.P[hi],l=Math.hypot(B[0]-A[0],B[1]-A[1])||1;return{x:A[0]+(B[0]-A[0])*f,y:A[1]+(B[1]-A[1])*f,dx:(B[0]-A[0])/l,dy:(B[1]-A[1])/l}};
+  // ไทยขับรถชิดซ้าย: ถ้าถนนมีช่องจราจรฝั่งตรงข้ามแยกเป็นอีกเส้น (ถนนมีเกาะกลาง) ฝั่งตรงข้ามต้องอยู่ทางขวาของทิศที่รถวิ่ง
+  // ใช้กฎนี้หาทิศที่ถูกของแต่ละช่วง แล้วให้รถวิ่งทางเดียว ไม่วิ่งย้อนบนช่องจราจรเดิม
+  {const G=new Map(),cell=60,key=(x,y)=>Math.floor(x/cell)+','+Math.floor(y/cell);
+   pieces.forEach((pc,pi)=>{for(let i=0;i<pc.P.length-1;i++){const A=pc.P[i],B=pc.P[i+1],k=key((A[0]+B[0])/2,(A[1]+B[1])/2);if(!G.has(k))G.set(k,[]);G.get(k).push([pi,i])}});
+   pieces.forEach((pc,pi)=>{let vote=0,n=0;
+     for(let ss=25;ss<pc.len;ss+=40){const q=at(pc,ss),cx=Math.floor(q.x/cell),cy=Math.floor(q.y/cell);let best=null;
+       for(let a=cx-1;a<=cx+1;a++)for(let b=cy-1;b<=cy+1;b++)for(const [pj,j] of G.get(a+','+b)||[]){
+         if(pj===pi&&Math.abs(pc.c[j]-ss)<250)continue;
+         const P2=pieces[pj].P,A=P2[j],B=P2[j+1],bx=B[0]-A[0],by=B[1]-A[1],L=Math.hypot(bx,by)||1;
+         if(Math.abs((bx*q.dx+by*q.dy)/L)<.8)continue;
+         const tt=Math.max(0,Math.min(1,((q.x-A[0])*bx+(q.y-A[1])*by)/(L*L))),px=A[0]+tt*bx,py=A[1]+tt*by,d=Math.hypot(px-q.x,py-q.y);
+         if(d<6||d>70)continue;if(!best||d<best.d)best={d,px,py}}
+       if(best){n++;vote+=(q.dx*(best.py-q.y)-q.dy*(best.px-q.x))<0?1:-1}}
+     pc.oneway=n>=3&&Math.abs(vote)>=n*.6;
+     if(pc.oneway&&vote<0){pc.P.reverse();const c=[0];for(let i=1;i<pc.P.length;i++)c.push(c[i-1]+Math.hypot(pc.P[i][0]-pc.P[i-1][0],pc.P[i][1]-pc.P[i-1][1]));pc.c=c}})}
   // วางป้ายบนเส้นทาง: หาจุดใกล้สุด
   const stops=(it.stops||[]).map(st=>{const q=L3(st.c[1],st.c[0]);let best={d:1e9};
     pieces.forEach((pc,pi)=>{for(let i=0;i<pc.P.length-1;i++){const A=pc.P[i],B=pc.P[i+1],bx=B[0]-A[0],by=B[1]-A[1],L2=bx*bx+by*by||1,t=Math.max(0,Math.min(1,((q[0]-A[0])*bx+(q[1]-A[1])*by)/L2)),
@@ -895,13 +910,13 @@ function mkSim(it){
 // ตำแหน่งรถทุกคันของสายนี้ ณ เวลา t
 let DEMO=true; // รถเมล์วิ่งตลอด (ตำแหน่งประมาณการ ไม่ใช่ GPS)
 function busesNow(it,t,cb){const S=it.sim;if(!S||!DEMO)return;
-  S.pieces.forEach((pc,pi)=>{const T=2*pc.len/BUSV,n=Math.max(1,Math.ceil(T/BUSH)),off=(pi*97+it.ref.length*131)%BUSH;
-    for(let k=0;k<n;k++){const ph=((t+off+k*BUSH)%T+T)%T,s=ph*BUSV,fwd=s<=pc.len,ss=fwd?s:2*pc.len-s,q=S.at(pc,ss),d=fwd?1:-1;
+  S.pieces.forEach((pc,pi)=>{const T=(pc.oneway?1:2)*pc.len/BUSV,n=Math.max(1,Math.ceil(T/BUSH)),off=(pi*97+it.ref.length*131)%BUSH;
+    for(let k=0;k<n;k++){const ph=((t+off+k*BUSH)%T+T)%T,s=ph*BUSV,fwd=pc.oneway||s<=pc.len,ss=fwd?s:2*pc.len-s,q=S.at(pc,ss),d=fwd?1:-1;
       cb({it,x:q.x-q.dy*d*1.9,y:q.y+q.dx*d*1.9,dx:q.dx*d,dy:q.dy*d})}})}
 // เวลาที่รถคันถัดไปถึงป้าย (วินาที) ทั้งสองทิศ
-function busEta(it,stop,t){const S=it.sim;if(!DEMO||!S||stop.pi===undefined||stop.d>80)return null;const pc=S.pieces[stop.pi],T=2*pc.len/BUSV,n=Math.max(1,Math.ceil(T/BUSH)),off=(stop.pi*97+it.ref.length*131)%BUSH;
+function busEta(it,stop,t){const S=it.sim;if(!DEMO||!S||stop.pi===undefined||stop.d>80)return null;const pc=S.pieces[stop.pi],T=(pc.oneway?1:2)*pc.len/BUSV,n=Math.max(1,Math.ceil(T/BUSH)),off=(stop.pi*97+it.ref.length*131)%BUSH;
   const w=target=>{let b=1e9;for(let k=0;k<n;k++){const ph=((t+off+k*BUSH)%T+T)%T;b=Math.min(b,((target-ph)%T+T)%T)}return b};
-  return[w(stop.s/BUSV),w((2*pc.len-stop.s)/BUSV)]}
+  return pc.oneway?[w(stop.s/BUSV),null]:[w(stop.s/BUSV),w((2*pc.len-stop.s)/BUSV)]}
 // ---- โมเดล ----
 // รถเมล์ 4 แบบตามของจริง: ครีมแดง (รถร้อน), ส้ม (รถแอร์), EV ฟ้า (ขสมก.), EV น้ำเงินเข้ม (ไทยสมายล์บัส)
 const BUSLIV={
@@ -959,7 +974,7 @@ function stopPopup(lng,lat,name){
   const t=now(),q=L3(lat,lng),el=document.createElement('div');el.className='pp';
   const here=XSEL.filter(x=>x.mode==='bus'&&x.sim).map(x=>{const st=x.sim.stops.find(s=>Math.hypot(s.x-q[0],s.y-q[1])<45);return st&&{x,eta:busEta(x,st,t)}}).filter(Boolean);
   const mn=v=>v==null?'—':v<60?'กำลังมา':'≈ '+Math.round(v/60)+' นาที';
-  el.innerHTML=`<b class="pt">${esc(name)}</b>`+(here.length?here.map(h=>`<div class="pr" style="--c:${h.x.color}"><span>${esc(h.x.ref)}</span><div>${esc(xLabel(h.x))}<small>${h.eta?`<span class="ds est">ประมาณ</span> ขาไป ${mn(h.eta[0])} · ขากลับ ${mn(h.eta[1])}`:'<span class="ds none">ไม่มีข้อมูลสด</span> ยังไม่มีเวลามาถึงจริง'}</small></div></div>`).join(''):'')
+  el.innerHTML=`<b class="pt">${esc(name)}</b>`+(here.length?here.map(h=>`<div class="pr" style="--c:${h.x.color}"><span>${esc(h.x.ref)}</span><div>${esc(xLabel(h.x))}<small>${h.eta?`<span class="ds est">ประมาณ</span> ${h.eta[1]==null?'รถคันถัดไป '+mn(h.eta[0]):'ขาไป '+mn(h.eta[0])+' · ขากลับ '+mn(h.eta[1])}`:'<span class="ds none">ไม่มีข้อมูลสด</span> ยังไม่มีเวลามาถึงจริง'}</small></div></div>`).join(''):'')
     +'<div class="po"><small>กำลังหาสายอื่นที่ผ่านป้ายนี้…</small></div><small class="pn"><span class="ds est">ESTIMATED</span> ตำแหน่งและเวลารถเมล์เป็นค่าประมาณ ยังไม่มี GPS จากผู้ให้บริการ</small>';
   el.querySelector('.po').innerHTML='';
   new mapboxgl.Popup({closeButton:true,offset:10,maxWidth:'300px'}).setLngLat([lng,lat]).setDOMContent(el).addTo(map)}
@@ -1008,7 +1023,7 @@ function stopSheet(i){
   const el=document.createElement('div');el.className='pp ps';
   const mn=v=>v==null?'':v<60?' · กำลังมา':' · ≈ '+Math.round(v/60)+' นาที';
   el.innerHTML=`<div class="psh"><small>ป้ายรถเมล์</small><b>${esc(sn(i))}</b></div><div class="psl">`+(L.length?L.map(r=>{
-      const sel=XSEL.find(x=>x.key===r.g.key);let eta='';if(sel&&sel.sim){const st=sel.sim.stops.find(z=>dM({lat:z.c[1],lng:z.c[0]},BS.S[r.j])<45);const e=st&&busEta(sel,st,t);if(e)eta=' · รถคันถัดไป'+mn(Math.min(e[0],e[1]))}
+      const sel=XSEL.find(x=>x.key===r.g.key);let eta='';if(sel&&sel.sim){const st=sel.sim.stops.find(z=>dM({lat:z.c[1],lng:z.c[0]},BS.S[r.j])<45);const e=st&&busEta(sel,st,t);if(e)eta=' · รถคันถัดไป'+mn(Math.min(...e.filter(v=>v!=null)))}
       return`<button class="psr${sel?' on':''}" data-k="${esc(r.g.key)}" style="${sel?'--c:'+sel.color:''}"><b>${esc(r.g.ref||MODE_N[r.g.mode])}</b><span>${esc(dirName(r.g,r.d))}<small>${r.g.mode!=='bus'?MODE_N[r.g.mode]+' · ':''}${esc(r.g.opc)}${eta}</small></span></button>`}).join('')
     :'<p class="hint">ยังไม่มีข้อมูลสายที่จอดป้ายนี้ใน OpenStreetMap</p>')+`</div><div class="psa"><button data-ab="A">ไปจากป้ายนี้</button><button data-ab="B">ไปป้ายนี้</button></div><small class="pn"><span class="ds est">ESTIMATED</span> ตำแหน่งและเวลารถเมล์เป็นค่าประมาณ ยังไม่มี GPS จากผู้ให้บริการ</small>`;
   el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{addX(b.dataset.k);b.classList.toggle('on')});
@@ -1451,7 +1466,7 @@ $('bell').onclick=()=>showTab('notif');$('profBtn').onclick=()=>showTab('prof');
 ['fA','fB'].forEach(id=>$(id).addEventListener('input',e=>geoSuggest(e.target)));
 
 setInterval(()=>{if(LIVE&&!$('t-live').hidden)renderLive()},5000);
-window.initMap=init;
+window.initMap=init;window.bkkDebug={get map(){return map},get lines(){return XSEL}};
 
 }
 </script>
