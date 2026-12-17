@@ -228,6 +228,14 @@ form#pf{display:flex;flex-direction:column;gap:12px;margin:0}
 @media(max-width:380px){.mstat span:last-child{display:none}}
 @media(max-width:599px){.mapctl{top:auto;bottom:calc(var(--shh,340px) + var(--navh) + var(--sb) + 12px);transition:bottom .25s ease}}
 @media(min-width:600px) and (max-width:860px){aside{left:12px;right:auto;width:440px;bottom:calc(var(--navh) + var(--sb) + 12px);border-radius:var(--rl)}}
+.xdirs{display:flex;flex-direction:column;gap:6px;margin:6px 0 2px 10px}
+.xdirs button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:1px solid var(--line,#E3E5E1);background:#fff;border-radius:12px;padding:8px 12px;font-size:13.5px;font-weight:500;color:var(--ink,#12161C);cursor:pointer;min-height:44px}
+.xdirs button small{font-size:11px;font-weight:700;color:var(--c);letter-spacing:.02em}
+.xdirs button.on{border:2px solid var(--c);background:#f7f8f6}
+.xstops{margin:4px 0 8px 10px;padding:0;list-style:none;max-height:320px;overflow:auto;border-left:4px solid var(--c);counter-reset:xs}
+.xstops li{counter-increment:xs;padding:7px 10px;font-size:13.5px;border-bottom:1px solid #EEF0EC;cursor:pointer;display:flex;gap:8px}
+.xstops li::before{content:counter(xs);min-width:22px;color:var(--ink3,#6B7380);font-variant-numeric:tabular-nums}
+.xstops li:hover{background:#f7f8f6}
 </style>
 </head>
 <body>
@@ -783,20 +791,42 @@ async function addX(key,opt){
   const g=XCAT.list.find(x=>x.key===key);if(!g)return;
   if(!MODES[g.mode])setMode(g.mode,true);
   const it={...g,color:XC.find(c=>!XSEL.some(x=>x.color===c)),loading:true};XSEL.push(it);drawX();renderBrowse();
-  try{Object.assign(it,await loadRoute(g));it.loading=false;if(it.mode==='bus')it.sim=mkSim(it);if(!it.lines.length)it.err='ไม่มีเส้นทางในข้อมูล';if(!(opt&&opt.noFit))fitX(it)}catch(e){it.loading=false;it.err='โหลดไม่สำเร็จ'}
+  try{Object.assign(it,await loadRoute(g));if(it.mode!=='rail'&&it.q){try{await loadStops()}catch(e){}}it.loading=false;if(it.mode==='bus')it.sim=mkSim(it);if(!it.lines.length)it.err='ไม่มีเส้นทางในข้อมูล';if(it.dir===undefined)it.dir=xDirs(it).length?0:-1;if(!(opt&&opt.noFit))fitX(it)}catch(e){it.loading=false;it.err='โหลดไม่สำเร็จ'}
   drawX()}
 function remX(key){const i=XSEL.findIndex(x=>x.key===key);if(i>=0)XSEL.splice(i,1);drawX();renderBrowse()}
 function fitX(it){if(!map||!it.lines||!it.lines.length)return;const bb=new mapboxgl.LngLatBounds();it.lines.forEach(l=>l.forEach(p=>bb.extend(p)));map.fitBounds(bb,{padding:fitPad(70),pitch:30,maxZoom:15})}
 function drawX(){
   if(map&&map.getSource('xr')){const F=[],S=[],vis=XSEL.filter(x=>MODES[x.mode]);
-    vis.forEach((x,i)=>{const off=(i-(vis.length-1)/2)*4;
+    vis.forEach((x,i)=>{const off=(i-(vis.length-1)/2)*4,D=x.dir>=0&&xDirs(x)[x.dir];
+      if(D){dirPath(x,D).forEach(l=>F.push({type:'Feature',properties:{c:x.color,o:off},geometry:{type:'LineString',coordinates:l}}));
+        D.stops.forEach((s,k)=>S.push({type:'Feature',properties:{c:x.color,n:(k+1)+'. '+s.name,r:x.ref||x.name},geometry:{type:'Point',coordinates:[s.lng,s.lat]}}));return}
       (x.lines||[]).forEach(l=>F.push({type:'Feature',properties:{c:x.color,o:off},geometry:{type:'LineString',coordinates:l}}));
       (x.stops||[]).forEach(s=>S.push({type:'Feature',properties:{c:x.color,n:s.n,r:x.ref||x.name},geometry:{type:'Point',coordinates:s.c}}))});
     map.getSource('xr').setData(FC(F));map.getSource('xs').setData(FC(S))}
   const el=$('xsel');if(!el)return;
   el.innerHTML=XSEL.map(x=>`<div class="xchip${MODES[x.mode]?'':' off'}" style="--c:${x.color}"><b>${esc(x.ref||MODE_N[x.mode])}</b><span>${esc(xLabel(x))}${x.loading?' · กำลังโหลด…':x.err?' · '+esc(x.err):x.stops?` · ${x.stops.length} ป้าย`:''}</span>`+
-    (x.mode==='bus'?`<a href="${tbLink(x.ref)}" target="_blank" rel="noopener">รายละเอียด</a>`:'')+`<button data-k="${esc(x.key)}" aria-label="เอาออก">✕</button></div>`).join('');
-  el.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>remX(b.dataset.k))}
+    (x.mode==='bus'?`<a href="${tbLink(x.ref)}" target="_blank" rel="noopener">รายละเอียด</a>`:'')+`<button data-k="${esc(x.key)}" aria-label="เอาออก">✕</button></div>`+xDirHtml(x)).join('');
+  el.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>remX(b.dataset.k));
+  el.querySelectorAll('button[data-xd]').forEach(b=>b.onclick=()=>{const [k,d]=b.dataset.xd.split('|');const x=XSEL.find(y=>y.key===k);if(!x)return;x.dir=+d;drawX();
+    const D=x.dir>=0&&xDirs(x)[x.dir];if(D&&map){const bb=new mapboxgl.LngLatBounds();dirPath(x,D).forEach(l=>l.forEach(p=>bb.extend(p)));D.stops.forEach(s=>bb.extend([s.lng,s.lat]));try{map.fitBounds(bb,{padding:fitPad(60),pitch:30,maxZoom:16})}catch(e){}}});
+  el.querySelectorAll('li[data-ll]').forEach(li=>li.onclick=()=>{const [lng,lat]=li.dataset.ll.split(',').map(Number);if(MQ.matches)setSheet('peek');map.easeTo({center:[lng,lat],zoom:17,offset:MQ.matches&&window.innerWidth<600?[0,-Math.round((sheetH(SNAP)+navH())/2)]:[0,0]})})}
+// ขาไป/ขากลับ: แต่ละทิศมีลำดับป้ายของตัวเอง (จากข้อมูล OSM)
+function xDirs(x){if(x._dirs&&x._dirs.bs===BS)return x._dirs.v;if(!BS||!x.q){return[]}
+  const S=BS.S,dist=(a,b)=>dM(a,b);let D=x.q.map((q,i)=>({i,q:q.filter(j=>S[j])})).filter(d=>d.q.length>=3);
+  D.sort((a,b)=>b.q.length-a.q.length);D=D.slice(0,6);
+  const v=D.map(d=>{const st=d.q.map(j=>S[j]),f=st.find(s=>s.n)||st[0],l=[...st].reverse().find(s=>s.n)||st[st.length-1];
+    return{i:d.i,from:f.n||'ป้ายแรก',to:l.n||'ป้ายสุดท้าย',first:st[0],last:st[st.length-1],stops:st.map((s,k)=>({name:s.n||sn(d.q[k]),lat:s.lat,lng:s.lng}))}});
+  if(v[0]){v[0].tag='ขาไป';const back=v.slice(1).find(d=>dist(d.first,v[0].last)<800&&dist(d.last,v[0].first)<800);if(back)back.tag='ขากลับ';v.forEach(d=>{d.tag=d.tag||'เส้นทางย่อย'})}
+  v.sort((a,b)=>({'ขาไป':0,'ขากลับ':1}[a.tag]??2)-({'ขาไป':0,'ขากลับ':1}[b.tag]??2));
+  x._dirs={bs:BS,v};return v}
+function dirPath(x,D){const L=x.lines||[];
+  if(x.qp&&x.qp[D.i]&&x.qp[D.i].length)return x.qp[D.i].map(k=>k>=0?L[k]:(L[-k-1]||[]).slice().reverse()).filter(l=>l&&l.length>1);
+  const out=[];for(let k=0;k<D.stops.length-1;k++){const g=sliceRoute(L,D.stops[k],D.stops[k+1]);out.push(g||[[D.stops[k].lng,D.stops[k].lat],[D.stops[k+1].lng,D.stops[k+1].lat]])}return out}
+function xDirHtml(x){if(x.mode==='rail'||x.loading)return'';const v=xDirs(x);if(!v.length)return'';
+  const on=x.dir>=0?x.dir:-1;
+  return`<div class="xdirs" style="--c:${x.color}">`+v.map((d,k)=>`<button type="button" data-xd="${esc(x.key)}|${k}" class="${on===k?'on':''}"><small>${d.tag}</small>${esc(d.from)} → ${esc(d.to)} · ${d.stops.length} ป้าย</button>`).join('')+
+    `<button type="button" data-xd="${esc(x.key)}|-1" class="${on<0?'on':''}"><small>แผนที่</small>แสดงทุกทิศ</button></div>`+
+    (on>=0&&v[on]?`<ol class="xstops" style="--c:${x.color}">${v[on].stops.map(s=>`<li data-ll="${s.lng},${s.lat}">${esc(s.name)}</li>`).join('')}</ol>`:'')}
 function xNote(t){const e=$('xnote');if(e){e.textContent=t;e.hidden=!t}}
 
 // ----- โหมดการเดินทาง -----

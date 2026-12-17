@@ -259,19 +259,19 @@ jobs:
                   D = data[n]; lines, pats, qi = [], [], 0
                   for R in D['rels']:
                       pcs = [p for p in (simplify(p) for p in orient_chain(R['ways'])) if len(p) > 1]
-                      lines += pcs
+                      li = list(range(len(lines), len(lines) + len(pcs))); lines += pcs
                       inf, rel = along(pcs), R['seq']
                       use = inf if len(inf) > len(rel) else rel
                       if use is inf and inf: qi = 1
-                      if len(use) >= 2: pats.append(use)
+                      if len(use) >= 2: pats.append((use, li, 0))
                       # relation เดียวที่ไม่ใช่วงรอบ: ทำขากลับจากเส้นเดียวกันวิ่งย้อน (ป้ายฝั่งซ้ายของขากลับ)
                       # ถ้าขากลับเจอป้ายน้อยกว่า 1/3 ของขาไป แปลว่าเส้นนี้เป็นช่องจราจรทางเดียว ไม่ทำขากลับ
                       if len(D['rels']) == 1 and pcs and dist(pcs[0][0], pcs[-1][-1]) > 400:
                           rinf = along([p[::-1] for p in pcs[::-1]])
-                          if len(rinf) >= 2 and len(rinf) * 3 >= len(use): pats.append(rinf)
-                  D['q'] = []
-                  for p in pats:
-                      if p not in D['q']: D['q'].append(p)
+                          if len(rinf) >= 2 and len(rinf) * 3 >= len(use): pats.append((rinf, li, 1))
+                  D['q'], qp = [], []
+                  for p, li, rv in pats:
+                      if p not in D['q']: D['q'].append(p); qp.append([-k - 1 for k in li[::-1]] if rv else li)
                   have = {(round(a, 4), round(b, 4)) for a, b, _ in D['stops']}
                   for sq in D['q']:
                       for i in sq:
@@ -280,7 +280,7 @@ jobs:
                   json.dump({'l': [enc(l) for l in lines], 's': [[round(a, 5), round(b, 5), nm] for a, b, nm in D['stops']]},
                             open(os.path.join(OUT, 'r', f'{n}.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
                   idx.append({'n': n, 'k': g['k'], 'm': g['m'], 'ref': g['ref'], 'name': g['name'], 'from': g['from'], 'to': g['to'], 'op': g['op'],
-                              'w': len(lines), 'q': D['q'], 'qi': qi})
+                              'w': len(lines), 'q': D['q'], 'qp': qp, 'qi': qi})
               json.dump({'t': time.strftime('%Y-%m-%d'), 'src': 'OpenStreetMap contributors (ODbL)', 'list': idx},
                         open(os.path.join(OUT, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
               # ป้ายที่ไม่มีชื่อ: ตั้งชื่อตามป้ายที่มีชื่อซึ่งอยู่ใกล้ที่สุดในระยะ 250 ม.
