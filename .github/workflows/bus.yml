@@ -256,7 +256,9 @@ jobs:
               out = []
               for i in seq:
                   s = STOPS[i]; r = side_of(pcs, s)
-                  if r and r[0] < 40 and r[1] < -4:
+                  if not r or r[0] > 150:   # ป้ายที่ไม่ได้อยู่บนเส้นทางของสายนี้ (ข้อมูลติดมา) ไม่ใช้
+                      continue
+                  if r[0] < 40 and r[1] < -4:
                       cx, cy = int(s[0] / .0005), int(s[1] / .0005); alt = None
                       for dx in (-1, 0, 1):
                           for dy in (-1, 0, 1):
