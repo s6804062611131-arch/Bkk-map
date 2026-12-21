@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15181d">
+<title>BKK MAP Ride · คนขับ</title>
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.css" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:15px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;color:#15181d;background:#f4f4f0}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;height:100vh;height:100dvh}
+#map{width:100%;height:100%}
+aside{overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+@media(max-width:860px){.app{grid-template-columns:1fr;grid-template-rows:38vh 1fr}}
+header{display:flex;align-items:center;gap:10px}
+header h1{font-size:19px;margin:0;flex:1}header a{color:#15181d;font-size:13px}
+.card{background:#fff;border:1px solid #e2e3dd;border-radius:16px;padding:14px}
+h2{font-size:17px;margin:0 0 6px}
+.hint{color:#5f6670;font-size:13px;margin:6px 0}
+.go{display:block;width:100%;min-height:50px;border:0;border-radius:14px;background:#15181d;color:#fff;font:inherit;font-weight:700;font-size:16px;cursor:pointer;text-align:center;text-decoration:none;line-height:50px;padding:0 14px}
+.go:disabled{opacity:.5;cursor:default}.go.ghost{background:#fff;color:#15181d;border:1.5px solid #15181d;line-height:47px}
+.go.green{background:#16a34a}.go.red{background:#fff;color:#b91c1c;border:1.5px solid #b91c1c;line-height:47px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.f{display:grid;gap:9px}.f label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:#5f6670}
+.f input,.f select{font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid #e3e5e0;border-radius:11px;background:#fff;color:#15181d}
+.seg{display:flex;gap:8px}.seg button{flex:1;min-height:48px;border:1.5px solid #e3e5e0;border-radius:12px;background:#fff;font:inherit;font-weight:600;cursor:pointer}
+.seg button.on{border-color:#15181d;box-shadow:0 0 0 1px #15181d inset}
+.sw{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:#f4f4f0}
+.sw b{flex:1;font-size:17px}.dot{width:12px;height:12px;border-radius:50%;background:#9ca3af}.dot.on{background:#16a34a;box-shadow:0 0 0 4px #dcfce7}
+.job{border:1.5px solid #e3e5e0;border-radius:14px;padding:12px;display:grid;gap:6px}
+.job .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.job .t b{font-size:22px}
+.job small{color:#5f6670}.pt{display:flex;gap:8px;align-items:flex-start}.pt i{width:10px;height:10px;border-radius:50%;margin-top:6px;flex-shrink:0}
+.ds{display:inline-block;border-radius:999px;padding:1px 8px;font:700 10.5px/1.5 system-ui,sans-serif;letter-spacing:.3px}
+.ds.live{background:#DCFCE7;color:#166534}.ds.none{background:#ECEEEA;color:#4A525E}.ds.est{background:#FDF1DE;color:#8A4B08}
+.qr{text-align:center}.qr svg{max-width:100%;height:auto}
+.pin{background:#15181d;color:#fff;font:600 12px "IBM Plex Sans Thai",sans-serif;border-radius:9px;padding:2px 8px;white-space:nowrap}
+.me{width:18px;height:18px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 2px #2563eb55}
+.err{background:#fef2f2;color:#991b1b;border-radius:12px;padding:10px;font-size:14px}
+code{background:#f4f4f0;border-radius:5px;padding:0 4px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="map" role="region" aria-label="แผนที่คนขับ"></div>
+  <aside>
+    <header><h1>🛵 BKK MAP Ride · คนขับ</h1><a href="mapbox.html">กลับหน้าแผนที่</a></header>
+    <div id="out" aria-live="polite"></div>
+  </aside>
+</div>
+<script>const CONFIG={TOKEN:'pk.eyJ1IjoidG5wdGVjaG5vbG9neSIsImEiOiJjbXhvbTV5Z3kwMjZiMnhzY2k5enFoNXc1In0.XcefbkIIS1F594XOWcZ0SA'};</script>
+<script src="qr.js"></script><script src="firebase-config.js"></script><script src="ride-core.js"></script>
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.js"></script>
+<script>
+// หน้าคนขับ: สมัคร (เก็บในเครื่อง) → เปิดรับงาน (ส่ง GPS จริง) → รับงาน → ไปรับ → ส่ง → แสดง QR พร้อมเพย์ → ยืนยันรับเงิน
+const RB=window.BKKRide,$=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dM=(a,b)=>Math.hypot((b.lat-a.lat)*111320,(b.lng-a.lng)*111320*Math.cos(a.lat*Math.PI/180));
+const fmtM=m=>m<1000?Math.round(m)+' ม.':(m/1000).toFixed(1)+' กม.';
+const PKEY='bkk-drv-profile',AKEY='bkk-drv-active';
+let PROF=RB.lsGet(PKEY,null),ONLINE=false,ME=null,GEO=null,OPEN=[],UNOPEN=null,ACT=null,UNACT=null,LASTPUSH={t:0,p:null},LASTRIDEPUSH=0,WAKE=null,MK={},map=null,SEEN=new Set(),MSG='';
+// ---------- แผนที่ ----------
+try{mapboxgl.accessToken=CONFIG.TOKEN;map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/streets-v12',center:[100.5231,13.7367],zoom:11,language:'th'})}catch(e){map=null}
+const MKE={};
+function mk(key,p,html,cls,bg){if(!map)return;if(!p){if(MK[key]){MK[key].remove();delete MK[key];delete MKE[key]}return}
+  if(!MK[key]){const e=document.createElement('div');e.className=cls||'pin';e.innerHTML=html||'';if(bg)e.style.background=bg;MKE[key]=e;MK[key]=new mapboxgl.Marker({element:e,anchor:cls==='me'?'center':'bottom'}).setLngLat([p.lng,p.lat]).addTo(map)}
+  else{MK[key].setLngLat([p.lng,p.lat]);if(html!=null&&cls!=='me')MKE[key].innerHTML=html;if(bg)MKE[key].style.background=bg}}
+function clearJobPins(){Object.keys(MK).filter(k=>k.startsWith('job:')).forEach(k=>{MK[k].remove();delete MK[k];delete MKE[k]})}
+function fit(pts){if(!map||!pts.length)return;const b=new mapboxgl.LngLatBounds();pts.forEach(p=>b.extend([p.lng,p.lat]));map.fitBounds(b,{padding:60,maxZoom:16,duration:500})}
+// ---------- GPS ----------
+function startGeo(){if(GEO!=null||!navigator.geolocation)return;
+  GEO=navigator.geolocation.watchPosition(p=>{ME={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};mk('me',ME,'','me');pushLoc();if(!ACT)render()},
+    e=>{MSG=e.code===1?'ต้องอนุญาตให้เว็บนี้ใช้ตำแหน่ง (GPS) จึงจะรับงานได้':'ยังหาตำแหน่งไม่ได้ ลองออกไปที่โล่ง';render()},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}
+function stopGeo(){if(GEO!=null){navigator.geolocation.clearWatch(GEO);GEO=null}}
+// ส่งตำแหน่ง: ทุก 10 วินาที หรือเมื่อขยับเกิน 30 ม. ระหว่างทำงานส่งเข้าใบงานทุก 5 วินาที
+function pushLoc(force){if(!ME)return;const t=Date.now(),moved=LASTPUSH.p?dM(LASTPUSH.p,ME):1e9;
+  if(ONLINE&&(force||t-LASTPUSH.t>10000||moved>30)){LASTPUSH={t,p:ME};RB.driverSave({online:true,busy:!!ACT,vehicle:PROF.vehicle,name:PROF.name.split(' ')[0],lat:+ME.lat.toFixed(6),lng:+ME.lng.toFixed(6)}).catch(()=>{})}
+  if(ACT&&ACT.r&&['accepted','arrived','ontrip'].includes(ACT.r.status)&&(force||t-LASTRIDEPUSH>5000)){LASTRIDEPUSH=t;RB.driverUpdate(ACT.id,{driverLoc:{lat:+ME.lat.toFixed(6),lng:+ME.lng.toFixed(6)}}).catch(()=>{})}}
+setInterval(()=>pushLoc(),10000);
+async function wake(on){try{if(on&&'wakeLock' in navigator&&!WAKE)WAKE=await navigator.wakeLock.request('screen');if(!on&&WAKE){await WAKE.release();WAKE=null}}catch(e){}}
+// ---------- เสียงงานใหม่ ----------
+let AC=null;function beep(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();[0,.18].forEach(d=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=990;g.gain.value=.18;o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+d);o.stop(AC.currentTime+d+.12)})}catch(e){}}
+// ---------- สถานะออนไลน์ ----------
+async function goOnline(on){if(on){if(!ME&&navigator.geolocation)startGeo();ONLINE=true;wake(true);try{await RB.ready()}catch(e){MSG=errText(e);ONLINE=false;render();return}
+    // ต้องมีเอกสารคนขับก่อน กฎจึงยอมให้ดูงานที่รอคนขับ
+    try{await RB.driverSave(Object.assign({online:true,busy:!!ACT,vehicle:PROF.vehicle,name:PROF.name.split(' ')[0]},ME?{lat:+ME.lat.toFixed(6),lng:+ME.lng.toFixed(6)}:{}))}catch(e){MSG=errText(e);ONLINE=false;render();return}
+    pushLoc(true);if(!UNOPEN)UNOPEN=RB.watchOpen(PROF.vehicle,a=>{const fresh=a.filter(r=>!SEEN.has(r.id));fresh.forEach(r=>SEEN.add(r.id));OPEN=a;if(fresh.length&&!ACT)beep();if(!ACT)render()},e=>{MSG=errText(e);render()})}
+  else{ONLINE=false;wake(false);if(UNOPEN){UNOPEN();UNOPEN=null}OPEN=[];clearJobPins();RB.driverSave({online:false,busy:false}).catch(()=>{})}
+  render()}
+function errText(e){const m=e&&e.message;return m==='NOCONFIG'?'ระบบยังไม่ได้เชื่อม Firebase (ใส่ค่าใน firebase-config.js)':e&&e.code==='permission-denied'?'เซิร์ฟเวอร์ไม่อนุญาต ตรวจกฎ firestore.rules':'เชื่อมเซิร์ฟเวอร์ไม่สำเร็จ ตรวจอินเทอร์เน็ต'}
+window.addEventListener('pagehide',()=>{if(ONLINE&&!ACT)RB.driverSave({online:false,busy:false}).catch(()=>{})});
+// ---------- งาน ----------
+async function accept(id){const b=document.querySelector(`[data-acc="${id}"]`);if(b){b.disabled=true;b.textContent='กำลังรับงาน…'}
+  try{await RB.acceptRide(id,{name:PROF.name,phone:PROF.phone,plate:PROF.plate,model:PROF.model,color:PROF.color,promptpay:PROF.promptpay||'',vehicle:PROF.vehicle},ME?{lat:+ME.lat.toFixed(6),lng:+ME.lng.toFixed(6)}:null);
+    RB.lsSet(AKEY,id);watchAct(id)}
+  catch(e){MSG=e&&e.message==='TAKEN'?'มีคนขับคนอื่นรับงานนี้ไปแล้ว':e&&e.message==='GONE'?'งานนี้ถูกยกเลิกแล้ว':errText(e);render()}}
+function watchAct(id){if(UNACT)UNACT();ACT={id,r:null};clearJobPins();
+  UNACT=RB.watchRide(id,r=>{if(!ACT||ACT.id!==id)return;const prev=ACT.r&&ACT.r.status;ACT.r=r;
+    if(r&&r.driverUid&&RB.uid()&&r.driverUid!==RB.uid()){endAct('งานนี้เป็นของคนขับคนอื่น');return}
+    if(r&&r.status==='cancelled'&&prev&&prev!=='cancelled')beep();
+    if(r&&prev!==r.status){mk('pick',r.pickup,'จุดรับ','pin','#2563eb');mk('drop',r.drop,'ปลายทาง','pin','#dc2626');fit([r.pickup,r.drop].concat(ME?[ME]:[]));pushLoc(true)}
+    render()},e=>{MSG=errText(e);render()})}
+function endAct(msg){if(UNACT){UNACT();UNACT=null}ACT=null;try{localStorage.removeItem(AKEY)}catch(e){}mk('pick',null);mk('drop',null);MSG=msg||'';pushLoc(true);if(ONLINE&&!UNOPEN)goOnline(true);else render()}
+async function step(patch,confirmMsg){if(confirmMsg&&!confirm(confirmMsg))return;try{await RB.driverUpdate(ACT.id,patch)}catch(e){MSG=errText(e);render()}}
+const nav=p=>`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=driving`;
+// ---------- หน้าจอ ----------
+function render(){const o=$('out');
+  if(!RB.configured()){o.innerHTML=`<div class="card"><h2>ยังไม่เชื่อมเซิร์ฟเวอร์</h2><p class="hint">ผู้ดูแลเว็บต้องใส่ค่าโปรเจกต์ Firebase ในไฟล์ <code>firebase-config.js</code> และตั้งกฎตาม <code>firestore.rules</code> ก่อน หน้าคนขับจึงจะรับงานได้</p></div>`;return}
+  if(!PROF)return renderReg(o);
+  const msg=MSG?`<div class="err" role="alert">${esc(MSG)}</div>`:'';
+  if(ACT)return renderAct(o,msg);
+  const V=RB.VEH[PROF.vehicle];
+  let jobs='';
+  if(ONLINE){const list=OPEN.map(r=>({r,m:ME?dM(ME,r.pickup):null})).filter(x=>x.m==null||x.m<8000).sort((a,b)=>(a.m||0)-(b.m||0));
+    clearJobPins();list.forEach(x=>mk('job:'+x.r.id,x.r.pickup,`รับ ${x.r.fare}฿`,'pin','#16a34a'));
+    jobs=list.length?list.map(({r,m})=>`<div class="job"><div class="t"><b>${r.fare} ฿</b><small>${r.km} กม. · ≈ ${r.min} นาที${m!=null?' · ห่างคุณ '+fmtM(m):''}</small></div>
+      <div class="pt"><i style="background:#2563eb"></i><span>${esc(r.pickup.label)}</span></div><div class="pt"><i style="background:#dc2626"></i><span>${esc(r.drop.label)}</span></div>
+      <small>ผู้โดยสาร: ${esc(r.riderName)}</small><button class="go green" type="button" data-acc="${esc(r.id)}">รับงาน</button></div>`).join('')
+      :`<p class="hint">ยังไม่มีงาน${V.name}ในระยะ 8 กม. จากคุณ เปิดหน้านี้ค้างไว้ ระบบจะส่งเสียงเมื่อมีงานใหม่</p>`}
+  o.innerHTML=`${msg}<div class="card"><div class="sw"><span class="dot ${ONLINE?'on':''}"></span><b>${ONLINE?'ออนไลน์ · รับงานอยู่':'ออฟไลน์'}</b></div>
+    <p class="hint">${V.icon} ${esc(PROF.name)} · ${esc(PROF.plate)} · ${V.name}${ONLINE&&ME?` · GPS ±${Math.round(ME.acc||0)} ม.`:''}</p>
+    <button class="go ${ONLINE?'ghost':'green'}" id="tog" type="button">${ONLINE?'ปิดรับงาน':'เปิดรับงาน'}</button>
+    ${ONLINE?'<p class="hint">ระหว่างเปิดรับงาน ระบบส่งตำแหน่ง GPS ของเครื่องนี้ให้ผู้โดยสารที่อยู่ใกล้เห็นว่ามีคนขับออนไลน์ เปิดหน้าจอค้างไว้</p>':''}</div>
+    ${ONLINE?`<div class="card"><h2>งานใกล้คุณ <span class="ds live">LIVE</span></h2>${jobs}</div>`:''}
+    <div class="card"><button class="go ghost" id="edit" type="button">แก้ไขข้อมูลคนขับ</button></div>`;
+  $('tog').onclick=()=>goOnline(!ONLINE);$('edit').onclick=()=>{if(ONLINE)goOnline(false);renderReg(o,true)};
+  o.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>accept(b.dataset.acc))}
+function renderReg(o,edit){const P=PROF||{name:'',phone:'',vehicle:'bike',plate:'',model:'',color:'',promptpay:''};let veh=P.vehicle;
+  o.innerHTML=`<div class="card"><h2>${edit?'แก้ไขข้อมูลคนขับ':'สมัครเป็นคนขับ'}</h2><p class="hint">ข้อมูลเก็บในเครื่องนี้ ผู้โดยสารจะเห็นชื่อ ทะเบียน รุ่นรถ เบอร์โทร และพร้อมเพย์ของคุณหลังคุณรับงานเท่านั้น</p>
+    <div class="f"><label>ชื่อ-นามสกุล<input id="n" autocomplete="name" value="${esc(P.name)}"></label>
+    <label>เบอร์มือถือ<input id="ph" type="tel" inputmode="tel" value="${esc(P.phone)}" placeholder="08xxxxxxxx"></label>
+    <div><div class="hint">ประเภทรถ</div><div class="seg"><button type="button" data-v="bike">🛵 มอเตอร์ไซค์</button><button type="button" data-v="car">🚗 รถยนต์ 4 ที่นั่ง</button></div></div>
+    <label>ทะเบียนรถ<input id="pl" value="${esc(P.plate)}" placeholder="เช่น 1กข 1234 กรุงเทพฯ"></label>
+    <div class="row"><label>รุ่นรถ<input id="md" value="${esc(P.model)}" placeholder="เช่น Honda Click"></label><label>สี<input id="cl" value="${esc(P.color)}" placeholder="เช่น ขาว"></label></div>
+    <label>พร้อมเพย์สำหรับรับเงิน (เบอร์มือถือหรือเลขบัตรประชาชน)<input id="pp" inputmode="numeric" value="${esc(P.promptpay)}" placeholder="08xxxxxxxx หรือ 13 หลัก"></label></div>
+    <p class="hint" id="rm" role="alert"></p><button class="go" id="sv" type="button">${edit?'บันทึก':'สมัครและเริ่มใช้งาน'}</button>
+    ${edit?'<button class="go ghost" id="cx" type="button" style="margin-top:8px">ยกเลิก</button>':''}</div>`;
+  const seg=()=>o.querySelectorAll('[data-v]').forEach(b=>{b.classList.toggle('on',b.dataset.v===veh);b.setAttribute('aria-pressed',b.dataset.v===veh)});seg();
+  o.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{veh=b.dataset.v;seg()});
+  if($('cx'))$('cx').onclick=render;
+  $('sv').onclick=()=>{const v={name:$('n').value.trim(),phone:$('ph').value.replace(/\D/g,''),vehicle:veh,plate:$('pl').value.trim(),model:$('md').value.trim(),color:$('cl').value.trim(),promptpay:$('pp').value.replace(/\D/g,'')},m=$('rm');
+    if(v.name.length<2)return m.textContent='ใส่ชื่อ';if(!RB.phoneOk(v.phone))return m.textContent='ใส่เบอร์มือถือ 10 หลักให้ถูกต้อง';
+    if(!v.plate)return m.textContent='ใส่ทะเบียนรถ';if(v.promptpay&&!RB.ppCheck(v.promptpay))return m.textContent='พร้อมเพย์ต้องเป็นเบอร์มือถือ 10 หลัก หรือเลข 13 หลัก';
+    PROF=v;RB.lsSet(PKEY,v);MSG='';render()}}
+function renderAct(o,msg){const r=ACT.r;if(!r){o.innerHTML=msg+'<div class="card"><p class="hint">กำลังโหลดงาน…</p></div>';return}
+  const V=RB.VEH[r.vehicle],head=`<div class="card"><div class="job" style="border:0;padding:0"><div class="t"><b>${r.fare} ฿</b><small>${r.km} กม. · ≈ ${r.min} นาที · ${V.icon} ${V.name}</small></div>
+    <div class="pt"><i style="background:#2563eb"></i><span>${esc(r.pickup.label)}</span></div><div class="pt"><i style="background:#dc2626"></i><span>${esc(r.drop.label)}</span></div></div></div>`;
+  const rider=`<div class="card"><div class="row" style="align-items:center"><span><b>${esc(r.riderName)}</b><br><small class="hint">ผู้โดยสาร</small></span><a class="go ghost" style="flex:0 0 auto" href="tel:${esc(r.riderPhone)}">โทรหา</a></div></div>`;
+  let body='';
+  if(r.status==='cancelled'){body=`<div class="card"><h2>${r.cancelBy==='driver'?'คุณยกเลิกงานนี้แล้ว':'ผู้โดยสารยกเลิกงานแล้ว'}</h2><button class="go" id="ok" type="button">กลับไปรับงาน</button></div>`}
+  else if(r.status==='accepted')body=`<div class="card"><h2>ไปรับผู้โดยสาร</h2><p class="hint">${ME?'ห่างจุดรับ '+fmtM(dM(ME,r.pickup)):'รอตำแหน่ง GPS…'}</p><a class="go ghost" href="${nav(r.pickup)}" target="_blank" rel="noopener">นำทางไปจุดรับ (Google Maps)</a><div style="height:8px"></div><button class="go" id="s1" type="button">ถึงจุดรับแล้ว</button></div>`;
+  else if(r.status==='arrived')body=`<div class="card"><h2>รอผู้โดยสารขึ้นรถ</h2><p class="hint">ผู้โดยสารได้รับแจ้งว่าคุณถึงแล้ว</p><button class="go" id="s2" type="button">ผู้โดยสารขึ้นรถแล้ว · เริ่มเดินทาง</button></div>`;
+  else if(r.status==='ontrip')body=`<div class="card"><h2>กำลังไปส่ง</h2><a class="go ghost" href="${nav(r.drop)}" target="_blank" rel="noopener">นำทางไปปลายทาง (Google Maps)</a><div style="height:8px"></div><button class="go" id="s3" type="button">ถึงปลายทางแล้ว</button></div>`;
+  else if(r.status==='dropped'){const pp=PROF.promptpay&&RB.ppPayload(PROF.promptpay,r.fare);
+    body=`<div class="card qr"><h2>เก็บเงิน ${r.fare} บาท</h2>${pp?RB.qrSvg(pp,260)+`<p class="hint">ให้ผู้โดยสารสแกนด้วยแอปธนาคาร เงินเข้าพร้อมเพย์ของคุณโดยตรง ระบบไม่ได้ตรวจสอบการโอน ดูยอดเข้าในแอปธนาคารของคุณก่อนกดยืนยัน</p>`:'<p class="hint">คุณไม่ได้ใส่พร้อมเพย์ไว้ เก็บเงินสด</p>'}
+      <button class="go green" id="s4" type="button">ได้รับเงินแล้ว</button></div>`}
+  else if(r.status==='paid'){body=`<div class="card"><h2>งานเสร็จแล้ว ✓</h2><p class="hint">รับเงิน ${r.fare} บาท${r.rating?' · ผู้โดยสารให้ '+'★'.repeat(r.rating):''}</p><button class="go" id="ok" type="button">กลับไปรับงาน</button></div>`}
+  const canCancel=['accepted','arrived'].includes(r.status);
+  o.innerHTML=msg+head+body+(r.status!=='cancelled'&&r.status!=='paid'?rider:'')+(canCancel?'<div class="card"><button class="go red" id="cc" type="button">ยกเลิกงานนี้</button></div>':'');
+  const on=(id,f)=>{if($(id))$(id).onclick=f};
+  on('s1',()=>step({status:'arrived',arrivedAt:Date.now()}));on('s2',()=>step({status:'ontrip',startAt:Date.now()}));
+  on('s3',()=>step({status:'dropped',dropAt:Date.now()},'ถึงปลายทางแล้วใช่ไหม?'));on('s4',()=>step({status:'paid',paidAt:Date.now()},'ยืนยันว่าได้รับเงิน '+r.fare+' บาทแล้ว?'));
+  on('cc',()=>step({status:'cancelled',cancelBy:'driver'},'ยกเลิกงานนี้? ผู้โดยสารจะต้องเรียกใหม่'));on('ok',()=>endAct())}
+// ---------- เริ่ม ----------
+render();
+if(RB.configured()){const a=RB.lsGet(AKEY,null);RB.ready().then(()=>{if(a)watchAct(a)}).catch(e=>{MSG=errText(e);render()});if(a&&PROF){ONLINE=true;startGeo();wake(true)}}
+</script>
+</body>
+</html>

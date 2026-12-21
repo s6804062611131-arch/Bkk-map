@@ -1,0 +1,55 @@
+rules_version = '2';
+// กฎความปลอดภัยของ BKK MAP Ride (คัดลอกไปวางที่ Firebase console → Firestore Database → Rules แล้วกด Publish)
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function isDriver() { return signedIn() && exists(/databases/$(database)/documents/drivers/$(me())); }
+    function onlyKeys(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+
+    // ตำแหน่งคนขับที่ออนไลน์ (ไม่มีเบอร์โทรหรือพร้อมเพย์ในนี้) แก้ได้เฉพาะคนขับเจ้าของเอกสาร
+    match /drivers/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['online', 'busy', 'vehicle', 'name', 'lat', 'lng', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // ใบงานเรียกรถ
+    match /rides/{id} {
+      allow read: if signedIn() && (
+        resource.data.riderUid == me()
+        || resource.data.driverUid == me()
+        || (resource.data.status == 'searching' && isDriver()));
+
+      allow create: if signedIn()
+        && request.resource.data.riderUid == me()
+        && request.resource.data.status == 'searching'
+        && request.resource.data.driverUid == null
+        && request.resource.data.vehicle in ['bike', 'car']
+        && request.resource.data.fare is number && request.resource.data.fare > 0;
+
+      allow update: if signedIn() && (
+        // ผู้โดยสาร: ยกเลิกก่อนออกเดินทาง หรือให้คะแนนหลังถึงปลายทาง
+        (resource.data.riderUid == me() && (
+          (onlyKeys(['status', 'cancelBy', 'updatedAt']) && request.resource.data.status == 'cancelled'
+            && resource.data.status in ['searching', 'accepted', 'arrived'])
+          || (onlyKeys(['rating', 'updatedAt']) && resource.data.status in ['dropped', 'paid']
+            && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5)))
+        // คนขับ: รับงานที่ยังว่างอยู่
+        || (isDriver() && resource.data.status == 'searching' && request.resource.data.status == 'accepted'
+          && request.resource.data.driverUid == me()
+          && onlyKeys(['status', 'driverUid', 'driver', 'driverLoc', 'acceptedAt', 'updatedAt']))
+        // คนขับที่รับงานแล้ว: อัปเดตตำแหน่งและสถานะตามลำดับ
+        || (resource.data.driverUid == me() && request.resource.data.driverUid == me()
+          && onlyKeys(['status', 'driverLoc', 'arrivedAt', 'startAt', 'dropAt', 'paidAt', 'cancelBy', 'updatedAt'])
+          && (request.resource.data.status == resource.data.status
+            || (resource.data.status == 'accepted' && request.resource.data.status in ['arrived', 'cancelled'])
+            || (resource.data.status == 'arrived' && request.resource.data.status in ['ontrip', 'cancelled'])
+            || (resource.data.status == 'ontrip' && request.resource.data.status == 'dropped')
+            || (resource.data.status == 'dropped' && request.resource.data.status == 'paid')))
+      );
+      allow delete: if false;
+    }
+  }
+}
