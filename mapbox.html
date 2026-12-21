@@ -102,6 +102,14 @@ body[data-z=near] .tr span{display:block}
 .lvc b{font-size:17px}.lvc small,.lvn small{color:#5f6670}.lvn{--c:#c9cbc4}
 .steps li.dn{opacity:.45;text-decoration:line-through}.steps li.cu{font-weight:700}
 .pf{padding:8px 0;border-bottom:1px solid #eee}.pf>span{display:block;color:#5f6670;font-size:13px}
+.rdo{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.rdo button{display:flex;align-items:center;gap:12px;text-align:left;border:1.5px solid #e3e5e0;background:#fff;border-radius:14px;padding:10px 12px;font:inherit;color:inherit;cursor:pointer}
+.rdo button.on{border-color:#15181d;box-shadow:0 0 0 1px #15181d inset}
+.rdo i{width:40px;height:40px;border-radius:11px;flex-shrink:0;display:grid;place-items:center;font:700 13px/1 system-ui,sans-serif;font-style:normal;color:#fff}
+.rdo span{flex:1;display:flex;flex-direction:column}.rdo small{color:#5f6670;font-size:12.5px}.rdo b{font-size:15px;white-space:nowrap}
+.rdcta{position:sticky;bottom:0;background:linear-gradient(transparent,#fff 30%);padding-top:10px}
+.rdcta .go{width:100%}.rdshow{background:#15181d;color:#fff;border-radius:16px;padding:18px;margin-top:10px}
+.rdshow p{margin:0;color:#c9cdd3;font-size:13px}.rdshow b{display:block;font-size:26px;line-height:1.3;margin:6px 0}
 .pfr{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eee}.pfr>span{flex:1;display:flex;flex-direction:column}.pfr small{color:#5f6670}
 .pfr button{border:1px solid #d8d9d3;background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
 .sosg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.sosg a{display:block;text-align:center;padding:12px 6px;border-radius:12px;background:#fde8e8;color:#991b1b;font-weight:700;text-decoration:none}
@@ -311,10 +319,8 @@ details.xvia{margin:4px 0 8px 10px}details.xvia .xstops{margin-left:0}
       </div>
     </section>
     <section class="tab" id="t-ride" hidden>
-      <div class="card"><h2>ประเมินค่าแท็กซี่มิเตอร์</h2><p class="hint">ใช้ต้นทางและปลายทางจากหน้า Home คิดตามอัตราค่าโดยสารแท็กซี่กรุงเทพฯ ที่ใช้ตั้งแต่ 13 ม.ค. 2566</p>
-        <button class="go" id="rdGo" type="button">คำนวณค่าแท็กซี่โดยประมาณ</button><div id="rdOut"></div></div>
-      <div class="card"><h2>เรียกรถ (Ride-hailing)</h2><p class="hint"><span class="ds none">ยังไม่เปิด</span> การเรียกแท็กซี่ วินมอเตอร์ไซค์ หรือรถจากแอป ต้องเชื่อมกับผู้ให้บริการที่ได้รับอนุญาตและมีระบบคนขับ จึงยังไม่มีปุ่มเรียกรถในเว็บนี้</p>
-        <p class="hint">วินมอเตอร์ไซค์: ค่าโดยสารประกาศแยกตามแต่ละวินและเขต ยังไม่มีข้อมูลกลางที่ยืนยันได้ จึงยังไม่คำนวณให้</p></div>
+      <div class="card"><h2>เรียกรถ</h2><p class="hint">ใช้ต้นทางและปลายทางจากหน้า Home เลือกแท็กซี่หรือแอปเรียกรถ แล้วกดเรียก ระบบจะเปิดแอปผู้ให้บริการพร้อมส่งจุดรับ-ปลายทางให้</p>
+        <button class="go" id="rdGo" type="button">ดูตัวเลือกรถและราคา</button><div id="rdOut"></div></div>
     </section>
     <section class="tab" id="t-tix" hidden>
       <div class="card"><h2>ตั๋วและค่าโดยสาร</h2><p class="hint"><span class="ds none">ยังไม่เปิด</span> การซื้อตั๋ว QR และการชำระเงิน ต้องได้รับอนุญาตจากผู้ให้บริการและเชื่อมต่อ Payment Gateway จึงยังไม่มีในเว็บนี้ และไม่มีการเก็บข้อมูลบัตร</p>
@@ -903,6 +909,9 @@ function addXLayers(){
   map.addSource('jr',{type:'geojson',data:FC([])});
   map.addLayer({id:'jr-case',type:'line',source:'jr',paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],10,5,16,12]},layout:{'line-cap':'round','line-join':'round'}});
   map.addLayer({id:'jr',type:'line',source:'jr',paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],10,3,16,7.5]},layout:{'line-cap':'round','line-join':'round'}});
+  map.addSource('rd',{type:'geojson',data:FC([])});
+  map.addLayer({id:'rd-case',type:'line',source:'rd',paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],10,6,16,13]},layout:{'line-cap':'round','line-join':'round'}});
+  map.addLayer({id:'rd',type:'line',source:'rd',paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],10,3.5,16,8]},layout:{'line-cap':'round','line-join':'round'}});
   map.addSource('jw',{type:'geojson',data:FC([])});
   map.addLayer({id:'jw',type:'line',source:'jw',paint:{'line-color':'#4b5563','line-width':['interpolate',['linear'],['zoom'],12,2.5,17,5],'line-dasharray':[0.6,1.6]},layout:{'line-cap':'round','line-join':'round'}});
   map.addSource('xr',{type:'geojson',data:FC([])});map.addSource('xb',{type:'geojson',data:FC([])});map.addSource('xs',{type:'geojson',data:FC([])});
@@ -1405,6 +1414,7 @@ const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==nul
 function showTab(t){const nt=['home','ride','tix','live','prof'].includes(t)?t:t==='lines'?'home':null;
   document.querySelectorAll('.tabs [data-tab]').forEach(b=>{const on=b.dataset.tab===nt;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   document.querySelectorAll('aside .tab').forEach(s=>s.hidden=s.id!=='t-'+t);
+  if(t!=='ride')rideClear();else if($('fA').value.trim()&&$('fB').value.trim())taxiEstimate();
   if(t==='prof')renderProfile();if(t==='live')renderLive();if(t==='notif')renderNotif();if(t==='lines')renderBrowse();
   $('sc').scrollTop=0;if(MQ.matches)setSheet(t==='home'?(!$('res').hidden||!$('stn').hidden?'half':'peek'):'full')}
 // ---------- สถานที่บันทึก / ประวัติ ----------
@@ -1542,15 +1552,57 @@ function ticketFares(){const out=$('tkOut'),R=JRES;
     `<div class="sum"><b>≈ ${Math.round(j.fare)} บาท</b><span>รวมทั้งเส้นทาง</span></div><p class="hint"><span class="ds est">ESTIMATED</span> ราคาจริงขึ้นกับผู้ให้บริการ ประเภทบัตร และส่วนลด ตรวจสอบที่สถานีหรือกับผู้ให้บริการก่อนเดินทาง</p>`}
 function taxiFare(km,big){const T=[[10,6.5],[20,7],[40,8],[60,8.5],[80,9],[1e9,10.5]];let f=big?40:35,prev=1;if(km<=1)return f;
   for(const [lim,r] of T){const seg=Math.min(km,lim)-prev;if(seg>0)f+=seg*r;prev=lim;if(km<=lim)break}return Math.round(f)}
+// ---------- Ride: เรียกรถ ----------
+// เว็บนี้ไม่มีคนขับและไม่รับชำระเงินเอง: การเรียกและจ่ายเงินเกิดในแอปผู้ให้บริการที่ได้รับอนุญาต
+// เราส่งจุดรับ-ปลายทางไปให้ (ลิงก์เปิดแอป) และคัดลอกปลายทางไว้ให้วางในแอปที่ไม่รับลิงก์แบบระบุตำแหน่ง
+const RIDE_APPS=[
+  {id:'grab',name:'Grab',ic:'G',col:'#00B14F',sub:'รถยนต์ · มอเตอร์ไซค์ · แท็กซี่',ios:'https://apps.apple.com/th/app/id647268330',and:'com.grabtaxi.passenger',
+   deep:(A,B)=>`grab://open?screenType=BOOKING&pickUpLatitude=${A.lat}&pickUpLongitude=${A.lng}&dropOffLatitude=${B.lat}&dropOffLongitude=${B.lng}`,
+   intent:(A,B)=>`intent://open?screenType=BOOKING&pickUpLatitude=${A.lat}&pickUpLongitude=${A.lng}&dropOffLatitude=${B.lat}&dropOffLongitude=${B.lng}`,scheme:'grab',fill:true},
+  {id:'bolt',name:'Bolt',ic:'B',col:'#34D186',sub:'รถยนต์ · มอเตอร์ไซค์',ios:'https://apps.apple.com/th/app/id675033630',and:'ee.mtakso.client',deep:()=>'bolt://',intent:()=>'intent://',scheme:'bolt'},
+  {id:'lineman',name:'LINE MAN',ic:'LM',col:'#06C755',sub:'แท็กซี่ · รถยนต์',ios:'https://apps.apple.com/th/app/id1076238296',andSearch:'LINE MAN'},
+  {id:'indrive',name:'inDrive',ic:'iD',col:'#2B2B2B',sub:'รถยนต์ · ต่อราคาเองในแอป',ios:'https://apps.apple.com/th/app/id780125801',andSearch:'inDrive'}];
+let RIDE=null,RIDEMK=[];
+const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,isAnd=()=>/Android/i.test(navigator.userAgent);
+function rideClear(){RIDEMK.forEach(m=>m.remove());RIDEMK=[];if(map&&map.getSource('rd'))map.getSource('rd').setData(FC([]))}
+const CONG={low:'#16a34a',moderate:'#eab308',heavy:'#dc2626',severe:'#991b1b',unknown:'#2563eb'};
+function rideDraw(rt,A,B){rideClear();if(!map||!map.getSource('rd'))return;const c=rt.geometry.coordinates,cg=(rt.legs[0].annotation||{}).congestion||[],F=[];let cur=null;
+  for(let i=0;i<c.length-1;i++){const k=cg[i]||'unknown';if(!cur||cur.k!==k){cur={k,co:[c[i]]};F.push(cur)}cur.co.push(c[i+1])}
+  map.getSource('rd').setData(FC(F.map(f=>({type:'Feature',properties:{c:CONG[f.k]||CONG.unknown},geometry:{type:'LineString',coordinates:f.co}}))));
+  const pin=(p,t,col)=>{const e=document.createElement('div');e.className='bpin';e.style.background=col;e.textContent=t;RIDEMK.push(new mapboxgl.Marker({element:e,anchor:'bottom'}).setLngLat([p.lng,p.lat]).addTo(map))};
+  pin(A,'จุดรับ','#2563eb');pin(B,'ปลายทาง','#dc2626');
+  const bb=new mapboxgl.LngLatBounds();c.forEach(x=>bb.extend(x));map.fitBounds(bb,{padding:fitPad(60),maxZoom:16,duration:600})}
 async function taxiEstimate(){const out=$('rdOut');const A=resolvePlace($('fA').value),B=resolvePlace($('fB').value);
-  if(!A||!B){out.innerHTML='<p class="hint">ใส่ต้นทางและปลายทางที่หน้า Home ก่อน (สถานี ป้ายรถเมล์ สถานที่โปรด หรือตำแหน่งปัจจุบัน)</p>';return}
-  out.innerHTML='<p class="hint">กำลังคำนวณระยะทางตามถนน…</p>';
-  try{const r=await fetch(`https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${A.lng},${A.lat};${B.lng},${B.lat}?overview=false&access_token=${CONFIG.TOKEN}`);
-    if(!r.ok)throw 0;const j=await r.json(),rt=j.routes&&j.routes[0];if(!rt)throw 0;const km=rt.distance/1000,min=rt.duration/60;
-    out.innerHTML=`<div class="sum"><b>≈ ${taxiFare(km,false)} บาท</b><span>แท็กซี่รถเล็ก · รถใหญ่ ≈ ${taxiFare(km,true)} บาท</span></div>
-      <div class="meta"><span>${esc(A.label)} → ${esc(B.label)}</span><span>ระยะทางตามถนน ${km.toFixed(1)} กม.</span><span>เวลาขับตามสภาพจราจรตอนนี้ ≈ ${Math.round(min)} นาที</span></div>
-      <p class="hint"><span class="ds est">ESTIMATED</span> คิดตามมิเตอร์จากระยะทาง ยังไม่รวมค่ารถติด (นาทีละ 3 บาทเมื่อวิ่งได้ไม่เกิน 6 กม./ชม.) ค่าทางด่วน และค่าบริการเรียกผ่านแอป</p>`}
-  catch(e){out.innerHTML='<p class="hint">คำนวณระยะทางไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่</p>'}}
+  if(!A||!B){out.innerHTML='<p class="hint">ใส่ต้นทางและปลายทางที่หน้า Home ก่อน (สถานี ป้ายรถเมล์ สถานที่ หรือตำแหน่งปัจจุบัน)</p>';return}
+  out.innerHTML='<p class="hint">กำลังคำนวณเส้นทางตามถนนและสภาพจราจร…</p>';
+  try{const r=await fetch(`https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${A.lng},${A.lat};${B.lng},${B.lat}?overview=full&geometries=geojson&annotations=congestion&access_token=${CONFIG.TOKEN}`);
+    if(!r.ok)throw 0;const j=await r.json(),rt=j.routes&&j.routes[0];if(!rt)throw 0;
+    RIDE={A,B,km:rt.distance/1000,min:rt.duration/60,sel:RIDE&&RIDE.sel||'taxi'};rideDraw(rt,A,B);renderRide()}
+  catch(e){out.innerHTML='<p class="hint">คำนวณเส้นทางไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่</p>'}}
+function renderRide(){const R=RIDE,out=$('rdOut');if(!R)return;const sm=taxiFare(R.km,false),bg=taxiFare(R.km,true);
+  const opt=(id,ic,col,name,sub,price)=>`<button type="button" data-rd="${id}" class="${R.sel===id?'on':''}" aria-pressed="${R.sel===id}"><i style="background:${col}">${ic}</i><span>${name}<small>${sub}</small></span><b>${price}</b></button>`;
+  out.innerHTML=`<div class="meta"><span>${esc(R.A.label)} → ${esc(R.B.label)}</span><span>${R.km.toFixed(1)} กม. ตามถนน</span><span>ขับ ≈ ${Math.round(R.min)} นาที ตามสภาพจราจรตอนนี้</span></div>
+    <div class="rdo" role="radiogroup" aria-label="เลือกประเภทรถ">${opt('taxi','TAXI','#f2b705','แท็กซี่มิเตอร์ (โบกข้างทาง)','รถเล็ก · รถใหญ่ ≈ '+bg+' บาท','≈ '+sm+' ฿')}
+    ${RIDE_APPS.map(a=>opt(a.id,a.ic,a.col,esc(a.name),esc(a.sub),'<small>ราคาในแอป</small>')).join('')}</div>
+    <p class="hint"><span class="ds est">ESTIMATED</span> ค่าแท็กซี่คิดตามมิเตอร์ (อัตรากรุงเทพฯ ตั้งแต่ 13 ม.ค. 2566) ยังไม่รวมค่ารถติด ค่าทางด่วน และค่าเรียกผ่านแอป · ราคาแอปเรียกรถดูได้ในแอปของผู้ให้บริการเท่านั้น เพราะไม่มีข้อมูลราคาสาธารณะ</p>
+    <div class="rdcta"><button class="go" id="rdCall" type="button">${R.sel==='taxi'?'แสดงปลายทางให้คนขับดู':'เรียกรถด้วย '+esc(RIDE_APPS.find(a=>a.id===R.sel).name)}</button>
+    <p class="hint" id="rdNote" aria-live="polite">${R.sel==='taxi'?'โบกแท็กซี่ แล้วเปิดหน้านี้ให้คนขับดูปลายทาง ขอให้กดมิเตอร์ทุกครั้ง':'การเรียก ยืนยันคนขับ และชำระเงินทำในแอปผู้ให้บริการ เว็บนี้ไม่เก็บข้อมูลการชำระเงิน'}</p></div><div id="rdShow"></div>`;
+  out.querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>{R.sel=b.dataset.rd;renderRide()});
+  $('rdCall').onclick=()=>R.sel==='taxi'?rideShow():rideOpen(RIDE_APPS.find(a=>a.id===R.sel))}
+function rideShow(){const R=RIDE,d=$('rdShow');d.innerHTML=`<div class="rdshow" role="dialog" aria-label="ปลายทางสำหรับคนขับ"><p>ไปที่ / Destination</p><b>${esc(R.B.label)}</b><p>${R.km.toFixed(1)} กม. · ≈ ${Math.round(R.min)} นาที · มิเตอร์ ≈ ${taxiFare(R.km,false)} บาท</p></div>`;d.scrollIntoView({behavior:'smooth',block:'nearest'})}
+async function rideOpen(a){const R=RIDE,note=$('rdNote'),txt=`${R.B.label} (${R.B.lat.toFixed(6)}, ${R.B.lng.toFixed(6)})`;let copied=false;
+  try{await navigator.clipboard.writeText(txt);copied=true}catch(e){}
+  const tail=copied?' คัดลอกปลายทางไว้แล้ว ถ้าแอปไม่ได้ตั้งปลายทางให้ กดช่องปลายทางแล้ววาง':' ถ้าแอปไม่ได้ตั้งปลายทางให้ พิมพ์ปลายทาง: '+esc(R.B.label);
+  if(isAnd()){const st=a.and?`market://details?id=${a.and}`:`https://play.google.com/store/search?q=${encodeURIComponent(a.andSearch)}&c=apps`;
+    if(a.intent){note.innerHTML='กำลังเปิดแอป '+esc(a.name)+'…'+tail;location.href=`${a.intent(R.A,R.B)}#Intent;scheme=${a.scheme};package=${a.and};S.browser_fallback_url=${encodeURIComponent('https://play.google.com/store/apps/details?id='+a.and)};end`}
+    else{note.innerHTML='เปิดหน้า '+esc(a.name)+' ใน Play Store (กด “เปิด” ถ้าติดตั้งแล้ว)'+tail;location.href=st}return}
+  if(isIOS()){if(a.deep){
+      // ไม่เด้งไป App Store เอง: iOS ถามยืนยันก่อนเปิดแอป ถ้าตั้งเวลาเด้งจะทับกล่องยืนยันนั้น
+      const inApp=/Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
+      note.innerHTML='กำลังเปิดแอป '+esc(a.name)+'…'+tail+`<br>ยังไม่มีแอป? <a href="${a.ios}" target="_blank" rel="noopener">ติดตั้งจาก App Store</a>`+(inApp?'<br>ถ้าเปิดผ่าน Instagram หรือ LINE แล้วแอปไม่เด้ง ให้กด ⋯ แล้วเลือกเปิดใน Safari':'');
+      location.href=a.deep(R.A,R.B)}
+    else{note.innerHTML='เปิดหน้า '+esc(a.name)+' ใน App Store (กด “เปิด” ถ้าติดตั้งแล้ว)'+tail;location.href=a.ios}return}
+  note.innerHTML=`การเรียกรถทำได้ในแอปบนมือถือ เปิดหน้านี้บนมือถือ หรือติดตั้งแอปจาก <a href="${a.ios}" target="_blank" rel="noopener">App Store</a> / <a href="${a.and?'https://play.google.com/store/apps/details?id='+a.and:'https://play.google.com/store/search?q='+encodeURIComponent(a.andSearch)+'&c=apps'}" target="_blank" rel="noopener">Google Play</a>`+(copied?' · คัดลอกปลายทางไว้แล้ว':'')}
 
 document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));window.showTab=showTab;
 $('rdGo').onclick=taxiEstimate;$('tkGo').onclick=ticketFares;renderQuick();
