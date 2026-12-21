@@ -1200,6 +1200,8 @@ async function jplan(A,B,opt){const ban=opt&&opt.ban&&opt.ban.size?opt.ban:null;
   const uniq=new Map();all.forEach(j=>{if(!uniq.has(j.sig)||uniq.get(j.sig).time>j.time)uniq.set(j.sig,j)});
   let L=[...uniq.values()].sort((a,b)=>a.time-b.time);
   const fastest=L.length?L[0].time:0;L=L.filter(j=>j.time<=fastest*2+15).slice(0,6);
+  if(BS)try{await fixCurbs({J,A,B},L)}catch(e){console.warn(e)}
+  L.sort((a,b)=>a.time-b.time);
   const tag=(f,name,rideOnly)=>{const C=rideOnly?L.filter(j=>j.rides>0):L;if(!C.length)return;const b=C.reduce((x,y)=>f(y)<f(x)?y:x);(b.tags=b.tags||[]).push(name)};
   tag(j=>j.time,'เร็วที่สุด');tag(j=>j.fare*1000+j.time,'ถูกที่สุด',1);tag(j=>j.walk*10+j.time,'เดินน้อยที่สุด',1);tag(j=>j.rides*1000+j.time,'เปลี่ยนรถน้อยที่สุด',1);
   return{L,J,A,B,withBus:!!BS}}
@@ -1219,9 +1221,55 @@ function dirTerms(g,first,last){const T=routeTerms(g);if(!T||!first||!last)retur
 const cleanName=n=>String(n||'').replace(/^ใกล้ป้าย\s*/,'');
 function legTo(J,l){const st=l.p.stops;if(l.p.mode!=='rail'&&l.p.g){const d=dirTerms(l.p.g,J.N[st[0]],J.N[st[st.length-1]]);if(d)return d.to}for(let k=st.length-1;k>=0;k--){const n=J.N[st[k]];if(n&&n.name&&!/ไม่มีชื่อ/.test(n.name))return cleanName(n.name)}return'ปลายสาย'}
 // รายชื่อป้าย/สถานีที่ผ่านระหว่างทาง (กดขยายได้)
-function legStops(J,l){const ids=l.p.stops.slice(l.bi,l.ai+1);if(ids.length<2)return'';const u=l.p.mode==='rail'?'สถานี':'ป้าย';
-  return`<details class="via"><summary>ดู${u}ที่ผ่าน ${ids.length} ${u}</summary><ol>${ids.map((n,k)=>`<li class="${k===0?'b':k===ids.length-1?'a':''}">${esc(J.N[n].name||'ป้ายรถเมล์ (ไม่มีชื่อในข้อมูล)')}${k===0?' <em>ขึ้น</em>':k===ids.length-1?' <em>ลง</em>':''}</li>`).join('')}</ol></details>`}
+function legStops(J,l){const ids=l.p.stops.slice(l.bi,l.ai+1),nm=(n,k)=>k===0&&l.bp?l.bp.name:k===ids.length-1&&l.ap?l.ap.name:(J.N[n].name||'ป้ายรถเมล์ (ไม่มีชื่อในข้อมูล)');if(ids.length<2)return'';const u=l.p.mode==='rail'?'สถานี':'ป้าย';
+  return`<details class="via"><summary>ดู${u}ที่ผ่าน ${ids.length} ${u}</summary><ol>${ids.map((n,k)=>`<li class="${k===0?'b':k===ids.length-1?'a':''}">${esc(nm(n,k))}${k===0?' <em>ขึ้น</em>':k===ids.length-1?' <em>ลง</em>':''}</li>`).join('')}</ol></details>`}
 function placeName(J,R,x){return x==='orig'?R.A.label:x==='dest'?R.B.label:J.N[x].name}
+// จุดขึ้น/ลงจริงของแต่ละช่วง (หลังแก้ฝั่งป้ายแล้ว) และจุดต้น/ปลายของช่วงเดิน
+const rideA=(R,l)=>l.bp||R.J.N[l.p.stops[l.bi]],rideB=(R,l)=>l.ap||R.J.N[l.p.stops[l.ai]];
+const wFrom=(R,l)=>l.fp||legPt(R,l.from),wTo=(R,l)=>l.tp||legPt(R,l.to);
+const wName=(R,l,e)=>{const x=e==='from'?l.from:l.to,p=e==='from'?l.fp:l.tp;return p?p.name:placeName(R.J,R,x)};
+// ===== ฝั่งของป้าย =====
+// ไทยขับรถชิดซ้าย รถเมล์จอดรับ-ส่งที่ขอบทางฝั่งซ้ายของทิศที่วิ่ง
+// ถ้าป้ายในข้อมูลอยู่ฝั่งขวาของเส้นทาง (เช่น ข้อมูลรวมป้ายสองฝั่งถนนเป็นป้ายเดียว) แปลว่ารถทิศนี้จอดอีกฝั่ง:
+// ใช้ป้ายจริงฝั่งซ้ายที่อยู่ใกล้ ถ้าไม่มีในข้อมูล ใช้จุดขอบทางฝั่งซ้ายตรงข้ามป้ายนั้น (ตำแหน่งโดยประมาณ)
+const CURB_RIGHT=2.5,CURB_OFF=10,CROSS_MIN=2;
+function curbInfo(line,p){const k=Math.cos(p.lat*Math.PI/180),X=q=>[(q[0]-p.lng)*111320*k,(q[1]-p.lat)*111320];let best=null;
+  for(let i=0;i<line.length-1;i++){const A=X(line[i]),B=X(line[i+1]),dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy);if(L<.5)continue;
+    const t=Math.max(0,Math.min(1,-(A[0]*dx+A[1]*dy)/(L*L))),px=A[0]+t*dx,py=A[1]+t*dy,d=Math.hypot(px,py);
+    if(!best||d<best.d)best={d,ux:dx/L,uy:dy/L,px,py,side:(dx*(-A[1])-dy*(-A[0]))/L}}
+  if(!best)return null;best.at=(ox,oy)=>({lng:p.lng+(best.px+ox)/(111320*k),lat:p.lat+(best.py+oy)/111320});
+  best.sideOf=q=>{const x=(q.lng-p.lng)*111320*k-best.px,y=(q.lat-p.lat)*111320-best.py;return{side:best.ux*y-best.uy*x,along:best.ux*x+best.uy*y}};return best}
+function curbFix(line,p){const c=curbInfo(line,p);if(!c||c.d>40||c.side>-CURB_RIGHT)return null;
+  let real=null;BS.near(p.lat,p.lng,90).forEach(([i])=>{const s=BS.S[i];if(!s.n||s.lat===p.lat&&s.lng===p.lng)return;const q=c.sideOf(s);
+    if(q.side>CROSS_MIN&&q.side<30&&Math.abs(q.along)<70){const sc=Math.abs(q.along)+q.side;if(!real||sc<real.sc)real={sc,s}}});
+  const base=cleanName(p.name)||'ป้ายรถเมล์';
+  if(real)return{lat:real.s.lat,lng:real.s.lng,name:cleanName(real.s.n),opp:1,was:base,c};
+  const q=c.at(-c.uy*CURB_OFF,c.ux*CURB_OFF);return{lat:q.lat,lng:q.lng,name:'ฝั่งตรงข้าม '+base,opp:1,approx:1,was:base,c}}
+async function fixCurbs(R,L){const J=R.J;
+  for(const j of L){let ch=false;const legs=j.legs;
+    for(let i=0;i<legs.length;i++){const l=legs[i];if(l.t!=='ride'||l.p.mode==='rail'||!l.p.g||l.seg)continue;
+      const a=J.N[l.p.stops[l.bi]],b=J.N[l.p.stops[l.ai]];let rt=ROUTEC.get(l.p.g.key);
+      if(!rt){try{rt=await loadRoute(l.p.g);ROUTEC.set(l.p.g.key,rt)}catch(e){continue}}
+      const g=sliceRoute(rt.lines,a,b);if(!g)continue;const inner=g.slice(1,-1);
+      l.bp=curbFix(inner.slice(0,Math.max(2,Math.ceil(inner.length/2)+1)),a);l.ap=curbFix(inner.slice(Math.max(0,Math.floor(inner.length/2)-1)),b);
+      l.seg=[[(l.bp||a).lng,(l.bp||a).lat],...inner,[(l.ap||b).lng,(l.ap||b).lat]];
+      // ช่วงเดินที่ต่อกับจุดขึ้น/ลงที่ย้าย
+      const link=(pt,at,before)=>{if(!pt)return;const w=legs[before?at-1:at+1];
+        if(w&&w.t==='walk'){if(before)w.tp=pt;else w.fp=pt}
+        else{const o=before?(at>0&&legs[at-1].t==='ride'?rideB(R,legs[at-1]):(at===0?R.A:null)):(legs[at+1]&&legs[at+1].t==='ride'?rideA(R,legs[at+1]):(at===legs.length-1?R.B:null));
+          if(!o)return;const nw={t:'walk',m:0,from:before?'orig':'x',to:before?'x':'dest'};if(before){nw.fp=o.label?{...o,name:o.label}:o;nw.tp=pt}else{nw.fp=pt;nw.tp=o.label?{...o,name:o.label}:o}
+          legs.splice(before?at:at+1,0,nw);if(before)i++}
+        ch=true};
+      link(l.bp,i,true);link(l.ap,i,false)}
+    if(!ch)continue;
+    // คิดระยะเดินใหม่ (+ เวลาข้ามถนน 2 นาทีถ้าต้องข้ามไปอีกฝั่ง)
+    let walk=0,time=0;legs.forEach((l,k)=>{if(l.t!=='walk'){time+=(l.wait||0)+(l.ride||0);return}
+      if(l.fp||l.tp){const a=wFrom(R,l),b=wTo(R,l);l.m=dM(a,b);const pr=legs[k-1],nx=legs[k+1];let cross=false;
+        if(pr&&pr.t==='ride'&&pr.ap&&pr.ap.c)cross=pr.ap.c.sideOf(b).side<-CURB_RIGHT;
+        if(nx&&nx.t==='ride'&&nx.bp&&nx.bp.c)cross=cross||nx.bp.c.sideOf(a).side<-CURB_RIGHT;
+        l.cross=cross;l.min=wmin(l.m)+(cross?2:0)}
+      walk+=l.m;time+=l.min});
+    j.legs=legs.filter(l=>l.t==='ride'||l.m>15||l.cross);j.eta+=(time-j.time)*60;j.walk=walk;j.time=time}}
 let JRES=null;
 const lum=h=>{h=String(h).replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');const n=parseInt(h,16);if(isNaN(n))return 0;return(.299*(n>>16&255)+.587*(n>>8&255)+.114*(n&255))/255};
 let JSORT='rec';
@@ -1239,8 +1287,8 @@ function renderJ(R){JRES=R;const J=R.J;
   h+=L.map((j,i)=>{const k=R.L.indexOf(j);return`<div class="jo${i?'':' on'}" data-i="${k}"><div class="joh"><b class="jt">${mins(j.time*60)}</b><b class="jf">${j.fare?'≈ '+Math.round(j.fare)+' ฿':'ไม่มีค่าโดยสาร'}</b></div>`+(j.tags?`<div class="jtags">${j.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:'')+
     `<div class="lgs">${j.legs.map(legChip).join('<i>›</i>')}</div>`+
     `<div class="jm">ถึงประมาณ ${hm(j.eta)} · เดิน ${Math.round(j.walk)} ม. · ${j.rides>1?'เปลี่ยนรถ '+(j.rides-1)+' ครั้ง':j.rides?'ไม่ต้องเปลี่ยนรถ':'เดินอย่างเดียว'}${j.rides?` · รอรถ ≈ ${Math.round(j.wait)} นาที`:''}</div><ol class="steps">`+
-    j.legs.map(l=>l.t==='walk'?`<li style="--c:${JCOL.walk}">เดิน ${Math.round(l.m)} ม. <small>${esc(placeName(J,R,l.from))} → ${esc(placeName(J,R,l.to))} · ≈ ${Math.max(1,Math.round(l.min))} นาที</small></li>`
-      :`<li style="--c:${legCol(l)}">${esc(legName(l))} <span class="tw">ทิศ ${esc(legTo(J,l))}</span><small>ขึ้น ${esc(J.N[l.p.stops[l.bi]].name)} → ลง ${esc(J.N[l.p.stops[l.ai]].name)} · ${l.ai-l.bi} ${l.p.mode==='rail'?'สถานี':'ป้าย'} · นั่ง ≈ ${Math.round(l.ride)} นาที · รอ ≈ ${Math.round(l.wait)} นาที${l.dep?' (ขบวนถัดไป '+hm(l.dep)+')':''} · ≈ ${Math.round(l.fare)} บาท</small>${legStops(J,l)}</li>`).join('')+
+    j.legs.map(l=>l.t==='walk'?`<li style="--c:${JCOL.walk}">เดิน ${Math.round(l.m)} ม.${l.cross?' <span class="tw">ข้ามถนน</span>':''} <small>${esc(wName(R,l,'from'))} → ${esc(wName(R,l,'to'))} · ≈ ${Math.max(1,Math.round(l.min))} นาที${l.cross?' (รวมเวลาข้ามถนน)':''}</small></li>`
+      :`<li style="--c:${legCol(l)}">${esc(legName(l))} <span class="tw">ทิศ ${esc(legTo(J,l))}</span><small>ขึ้น ${esc(rideA(R,l).name)} → ลง ${esc(rideB(R,l).name)} · ${l.ai-l.bi} ${l.p.mode==='rail'?'สถานี':'ป้าย'} · นั่ง ≈ ${Math.round(l.ride)} นาที · รอ ≈ ${Math.round(l.wait)} นาที${l.dep?' (ขบวนถัดไป '+hm(l.dep)+')':''} · ≈ ${Math.round(l.fare)} บาท</small>${legStops(J,l)}</li>`).join('')+
     `</ol><div class="acts"><button type="button" data-j="${k}">ดูบนแผนที่</button><button type="button" class="pri" data-lv="${k}">เริ่มเดินทาง</button></div></div>`}).join('');
   const box=$('res');box.innerHTML=h;box.hidden=false;
   box.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{JSORT=b.dataset.s;renderJ(R)});
@@ -1265,8 +1313,8 @@ function sliceRoute(lines,a,b){
     const sc=A.d+B.d+(!fwd&&!loop?50:0);if(!best||sc<best.sc)best={sc,seg}}
   return best?[[a.lng,a.lat],...best.seg,[b.lng,b.lat]]:null}
 async function drawRide(R,j){if(!map||!map.getSource('jr'))return;const F=[];
-  for(const l of j.legs){if(l.t!=='ride')continue;let g=null;
-    if(l.p.mode!=='rail'&&l.p.g){const a=R.J.N[l.p.stops[l.bi]],b=R.J.N[l.p.stops[l.ai]];
+  for(const l of j.legs){if(l.t!=='ride')continue;let g=l.seg||null;
+    if(!g&&l.p.mode!=='rail'&&l.p.g){const a=R.J.N[l.p.stops[l.bi]],b=R.J.N[l.p.stops[l.ai]];
       try{let rt=ROUTEC.get(l.p.g.key);if(!rt){rt=await loadRoute(l.p.g);ROUTEC.set(l.p.g.key,rt)}g=sliceRoute(rt.lines,a,b)}catch(e){}}
     if(!g)g=legGeom(R,l);F.push({type:'Feature',properties:{c:legCol(l)},geometry:{type:'LineString',coordinates:g}})}
   if(SHOWNJ===j)map.getSource('jr').setData(FC(F))}
@@ -1276,7 +1324,7 @@ async function showJ(j){const R=JRES,J=R.J;JMK.forEach(m=>m.remove());JMK=[];
   dimLines(new Set());clearJX();SHOWNJ=j;drawRide(R,j);
   const bb=new mapboxgl.LngLatBounds(),pin=(lat,lng,txt,c)=>{bb.extend([lng,lat]);const e=document.createElement('div');e.className='bpin';e.style.background=c||'#15181d';e.textContent=txt;JMK.push(new mapboxgl.Marker({element:e,anchor:'bottom'}).setLngLat([lng,lat]).addTo(map))};
   pin(R.A.lat,R.A.lng,'ต้นทาง');pin(R.B.lat,R.B.lng,'ปลายทาง');
-  j.legs.forEach(l=>{if(l.t!=='ride')return;const a=J.N[l.p.stops[l.bi]],b=J.N[l.p.stops[l.ai]];pin(a.lat,a.lng,'ขึ้น '+(l.p.mode==='rail'?'':l.p.g.ref||''),legCol(l));pin(b.lat,b.lng,'ลง',legCol(l))});
+  j.legs.forEach(l=>{if(l.t!=='ride')return;const a=rideA(R,l),b=rideB(R,l);pin(a.lat,a.lng,'ขึ้น '+(l.p.mode==='rail'?'':l.p.g.ref||''),legCol(l));pin(b.lat,b.lng,'ลง',legCol(l))});
   map.fitBounds(bb,{padding:fitPad(80),pitch:MQ.matches?20:40,maxZoom:16});drawWalks(R,j)}
 async function jgo(){
   const err=$('err');err.hidden=true;clearJX();clearRide();
@@ -1378,16 +1426,16 @@ async function walkPath(a,b){const k=[a.lng,a.lat,b.lng,b.lat].map(v=>v.toFixed(
     if(r.ok){const j=await r.json();if(j.routes&&j.routes[0]){g=j.routes[0].geometry.coordinates;ok=true}}}catch(e){}
   const v={g,ok};WALKC.set(k,v);return v}
 async function drawWalks(R,j){if(!map||!map.getSource('jw'))return;const F=[];
-  for(const l of j.legs){if(l.t!=='walk'||l.m<60)continue;const a=legPt(R,l.from),b=legPt(R,l.to),w=await walkPath(a,b);l.geo=w.g;F.push({type:'Feature',properties:{ok:w.ok?1:0},geometry:{type:'LineString',coordinates:w.g}})}
+  for(const l of j.legs){if(l.t!=='walk'||(l.m<60&&!l.cross))continue;const a=wFrom(R,l),b=wTo(R,l),w=await walkPath(a,b);l.geo=w.g;F.push({type:'Feature',properties:{ok:w.ok?1:0},geometry:{type:'LineString',coordinates:w.g}})}
   map.getSource('jw').setData(FC(F))}
 const legPt=(R,x)=>x==='orig'?R.A:x==='dest'?R.B:R.J.N[x];
 // ---------- Live Journey ----------
 let LIVE=null;
-function legGeom(R,l){if(l.t==='walk')return l.geo||[[legPt(R,l.from).lng,legPt(R,l.from).lat],[legPt(R,l.to).lng,legPt(R,l.to).lat]];
+function legGeom(R,l){if(l.t==='walk'){const a=wFrom(R,l),b=wTo(R,l);return l.geo||[[a.lng,a.lat],[b.lng,b.lat]]}
   if(l.p.mode==='rail'){const sp=SPL[l.p.L.id],a=sp.idx[l.p.si[l.bi]],b=sp.idx[l.p.si[l.ai]],pts=a<=b?sp.pts.slice(a,b+1):sp.pts.slice(b,a+1).reverse();return pts.map(p=>[p.lng,p.lat])}
   return l.p.stops.slice(l.bi,l.ai+1).map(n=>[R.J.N[n].lng,R.J.N[n].lat])}
-const legEnd=(R,l)=>l.t==='walk'?legPt(R,l.to):R.J.N[l.p.stops[l.ai]];
-const legStart=(R,l)=>l.t==='walk'?legPt(R,l.from):R.J.N[l.p.stops[l.bi]];
+const legEnd=(R,l)=>l.t==='walk'?wTo(R,l):rideB(R,l);
+const legStart=(R,l)=>l.t==='walk'?wFrom(R,l):rideA(R,l);
 function distToLine(p,G){let b=1e9;for(let i=0;i<G.length-1;i++){const A={lng:G[i][0],lat:G[i][1]},B={lng:G[i+1][0],lat:G[i+1][1]},k=Math.cos(p.lat*Math.PI/180),
   ax=(A.lng-p.lng)*111320*k,ay=(A.lat-p.lat)*111320,bx=(B.lng-p.lng)*111320*k,by=(B.lat-p.lat)*111320,dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/((dx*dx+dy*dy)||1)));b=Math.min(b,Math.hypot(ax+t*dx,ay+t*dy))}
   return G.length===1?dM(p,{lng:G[0][0],lat:G[0][1]}):b}
@@ -1406,7 +1454,7 @@ async function startLive(j){
   showTab('live');alertUser('เริ่มเดินทาง: '+stepText(R,j.legs[0]))}
 function stopLive(silent){if(!LIVE)return;try{navigator.geolocation.clearWatch(LIVE.watch)}catch(e){}try{LIVE.wake&&LIVE.wake.release()}catch(e){}if(LIVE.mk)LIVE.mk.remove();LIVE=null;if(!silent)renderLive()}
 function stepText(R,l){if(!l)return'ถึงปลายทางแล้ว';const a=legStart(R,l),b=legEnd(R,l);
-  return l.t==='walk'?`เดินไป${l.to==='dest'?'ปลายทาง':''} ${b.name||b.label||''} (${Math.round(l.m)} ม.)`:`ขึ้น ${legName(l)} (ทิศ ${legTo(R.J,l)}) ที่ ${a.name} ลงที่ ${b.name}`}
+  return l.t==='walk'?`เดินไป${l.to==='dest'?'ปลายทาง':''} ${b.name||b.label||''} (${Math.round(l.m)} ม.${l.cross?' · ข้ามถนน':''})`:`ขึ้น ${legName(l)} (ทิศ ${legTo(R.J,l)}) ที่ ${a.name} ลงที่ ${b.name}`}
 function livePos(p){const L=LIVE;if(!L)return;const pos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};L.pos=pos;L.err=null;L.last=Date.now();
   if(map){if(!L.mk){const e=document.createElement('div');e.className='me';L.mk=new mapboxgl.Marker({element:e}).setLngLat([pos.lng,pos.lat]).addTo(map)}else L.mk.setLngLat([pos.lng,pos.lat])}
   const R=L.R,legs=L.j.legs;let l=legs[L.leg];
