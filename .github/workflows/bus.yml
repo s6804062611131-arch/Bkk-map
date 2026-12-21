@@ -105,15 +105,19 @@ jobs:
           STOPS, GRID = [], {}
           def norm(n):
               return re.sub(r'\s+', '', n or '')
-          def stop_id(lat, lng, name):
-              """ป้ายชื่อเดียวกันที่ห่างกันไม่เกิน 35 ม. ถือเป็นป้ายเดียวกัน (stop_position กับ platform)"""
-              cx, cy = int(lat / .0005), int(lng / .0005); k = norm(name)
+          def stop_id(lat, lng, name, maxd=35):
+              """จุดจอด (stop_position) ผูกกับป้ายชื่อเดียวกันที่ใกล้ที่สุดในระยะ maxd ม.
+              ป้ายสองฝั่งถนนมักชื่อเหมือนกันและห่างกันแค่ 15-40 ม. จึงต้องเลือกป้ายที่ใกล้ที่สุด ไม่ใช่ป้ายแรกที่เจอ
+              และป้าย (platform) ด้วยกันเองรวมกันเฉพาะที่ซ้อนกันจริง (ไม่เกิน 8 ม.) เพื่อไม่ให้ป้ายฝั่งตรงข้ามหายไป"""
+              cx, cy = int(lat / .0005), int(lng / .0005); k = norm(name); lim = maxd if k else min(maxd, 12); best = None
               for dx in (-1, 0, 1):
                   for dy in (-1, 0, 1):
                       for i in GRID.get((cx + dx, cy + dy), []):
                           s = STOPS[i]
-                          if norm(s[2]) == k and dist(s, (lat, lng)) < (35 if k else 12):
-                              return i
+                          if norm(s[2]) == k:
+                              d = dist(s, (lat, lng))
+                              if d < lim and (best is None or d < best[0]): best = (d, i)
+              if best: return best[1]
               STOPS.append([round(lat, 5), round(lng, 5), name]); GRID.setdefault((cx, cy), []).append(len(STOPS) - 1)
               return len(STOPS) - 1
 
@@ -232,6 +236,39 @@ jobs:
               return seq
 
 
+          def side_of(pcs, s):
+              """ระยะ (ม.) จากเส้นทาง และฝั่ง (+ ซ้าย / - ขวา ของทิศที่รถวิ่ง)"""
+              best = None
+              for line in pcs:
+                  for a, b in zip(line, line[1:]):
+                      if (a[0] - s[0]) * (b[0] - s[0]) > 0 and min(abs(a[0] - s[0]), abs(b[0] - s[0])) > .004: continue
+                      if (a[1] - s[1]) * (b[1] - s[1]) > 0 and min(abs(a[1] - s[1]), abs(b[1] - s[1])) > .004: continue
+                      seg = dist(a, b)
+                      if seg <= 0: continue
+                      k = math.cos(math.radians(a[0])); bx, by = (b[1] - a[1]) * 111320 * k, (b[0] - a[0]) * 111320
+                      px, py = (s[1] - a[1]) * 111320 * k, (s[0] - a[0]) * 111320
+                      t = max(0, min(1, (px * bx + py * by) / (seg * seg))); d = math.hypot(px - t * bx, py - t * by)
+                      if best is None or d < best[0]: best = (d, (bx * py - by * px) / seg, a, b)
+              return best
+
+
+          def left_fix(pcs, seq):
+              out = []
+              for i in seq:
+                  s = STOPS[i]; r = side_of(pcs, s)
+                  if r and r[0] < 40 and r[1] < -4:
+                      cx, cy = int(s[0] / .0005), int(s[1] / .0005); alt = None
+                      for dx in (-1, 0, 1):
+                          for dy in (-1, 0, 1):
+                              for j in GRID.get((cx + dx, cy + dy), []):
+                                  if j == i: continue
+                                  d = dist(STOPS[j], s); rj = side_of(pcs, STOPS[j])
+                                  if d < 70 and rj and rj[0] < 30 and rj[1] > 2 and (alt is None or d < alt[0]): alt = (d, j)
+                      if alt: i = alt[1]
+                  if not out or out[-1] != i: out.append(i)
+              return out
+
+
           def main():
               # ป้ายรถเมล์ทุกป้ายในประเทศไทยที่มีใน OpenStreetMap (รวมป้ายที่ไม่ได้ผูกกับสาย)
               sel = '(node["highway"="bus_stop"]{a};node["public_transport"="platform"]["bus"="yes"]{a};node["amenity"="bus_station"]{a};);out;'
@@ -252,7 +289,7 @@ jobs:
                   print('ภูมิภาคที่ดึงไม่สำเร็จ:', ', '.join(failed), flush=True)
               for e in allst:
                   if e.get('type') == 'node' and 'lat' in e:
-                      stop_id(e['lat'], e['lon'], stop_name(e.get('tags') or {}))
+                      stop_id(e['lat'], e['lon'], stop_name(e.get('tags') or {}), maxd=8)
               print('ป้ายทั่วประเทศ', len(STOPS), flush=True)
               tags = q(f'[out:json][timeout:180];relation["route"~"^(bus|ferry|share_taxi|minibus)$"]({BB});out tags;')['elements']
               G = {}
@@ -289,7 +326,7 @@ jobs:
                               p = (m['lat'], m['lon'])
                               if nm and not any(s[2] == nm and dist(s, p) < 40 for s in D['stops']):
                                   D['stops'].append((p[0], p[1], nm))
-                              sid = stop_id(p[0], p[1], nm)
+                              sid = stop_id(p[0], p[1], nm, maxd=8 if 'platform' in role else 35)
                               if not seq or seq[-1] != sid:
                                   seq.append(sid)
                       D['rels'].append({'ways': ways, 'seq': seq})
@@ -317,7 +354,7 @@ jobs:
                               paths[w][1] = flip(paths[w][1])
                   for R, pcs, _ in paths:
                       li = list(range(len(lines), len(lines) + len(pcs))); lines += pcs
-                      inf, rel = along(pcs), R['seq']
+                      inf, rel = along(pcs), left_fix(pcs, R['seq'])
                       use = inf if len(inf) > len(rel) else rel
                       if use is inf and inf: qi = 1
                       if len(use) >= 2: pats.append((use, li, 0))
