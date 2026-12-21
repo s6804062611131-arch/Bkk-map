@@ -1,15 +1,11 @@
-// ค่าตั้งค่า Firebase ของระบบเรียกรถ BKK MAP Ride
-// วิธีได้ค่า: Firebase console → Project settings → Your apps → Web app → SDK setup and configuration → Config
-// ค่าเหล่านี้เป็นค่าสาธารณะของเว็บแอป (ไม่ใช่รหัสลับ) ความปลอดภัยของข้อมูลอยู่ที่ไฟล์ firestore.rules
-// ยังไม่ใส่ค่า (null) = ระบบเรียกรถจะขึ้นว่ายังไม่ได้ตั้งค่า และไม่ส่งข้อมูลไปไหน
-window.FIREBASE_CONFIG = null;
-/* ตัวอย่างรูปแบบ (แทนที่ null ด้วยค่าจริงของโปรเจกต์คุณ):
+// ค่าตั้งค่า Firebase ของระบบเรียกรถ BKK MAP Ride (โปรเจกต์ bkkmapride)
+// ค่าเหล่านี้เป็นค่าสาธารณะของเว็บแอป (ไม่ใช่รหัสลับ) ความปลอดภัยของข้อมูลอยู่ที่กฎใน firestore.rules
 window.FIREBASE_CONFIG = {
-  apiKey: "AIza...",
-  authDomain: "your-project.firebaseapp.com",
-  projectId: "your-project",
-  storageBucket: "your-project.appspot.com",
-  messagingSenderId: "1234567890",
-  appId: "1:1234567890:web:abcdef"
+  apiKey: "AIzaSyAy43iBOstdDH_RlQNpDMHTFa3w3yrG9Xg",
+  authDomain: "bkkmapride.firebaseapp.com",
+  projectId: "bkkmapride",
+  storageBucket: "bkkmapride.firebasestorage.app",
+  messagingSenderId: "710759868120",
+  appId: "1:710759868120:web:9c7bbcd8238d6be24499ad",
+  measurementId: "G-Z3NYHV5TNQ"
 };
-*/
