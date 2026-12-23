@@ -1,0 +1,22 @@
+{
+  "name": "BKK MAP — แผนที่เดินทางกรุงเทพฯ",
+  "short_name": "BKK MAP",
+  "description": "รถไฟฟ้า รถเมล์ วางแผนเดินทาง และเรียกรถ BKK MAP Ride",
+  "lang": "th",
+  "id": "./mapbox.html",
+  "start_url": "./mapbox.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f4f0",
+  "theme_color": "#12161C",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "เรียกรถ", "url": "./mapbox.html#ride", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "หน้าคนขับ", "url": "./driver.html", "icons": [{ "src": "driver-192.png", "sizes": "192x192" }] }
+  ]
+}

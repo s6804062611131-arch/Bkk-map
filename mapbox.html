@@ -3,7 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>แผนที่รถไฟฟ้ากรุงเทพฯ บน Mapbox</title>
+<title>BKK MAP</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#12161C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="BKK MAP">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link href="https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.css" rel="stylesheet">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap">
 <script>
@@ -100,6 +108,7 @@ body[data-z=near] .tr span{display:block}
 .lvh{font-size:12px;color:#5f6670;margin-bottom:6px}
 .lvc,.lvn{border-left:5px solid var(--c,#8a9099);background:#f7f7f4;border-radius:10px;padding:10px 12px;margin:10px 0;display:flex;flex-direction:column}
 .lvc b{font-size:17px}.lvc small,.lvn small{color:#5f6670}.lvn{--c:#c9cbc4}
+.lvn.lbn{--c:#dc2626;background:#fef2f2}.lvn.ebn b{font-size:17px}.psr .pe{display:block;font-style:normal;font-weight:600;color:#1f2937;margin-top:3px;font-size:13px}.psr .pe i{font-style:normal;font-weight:400;color:#8a6d1d}.psr .pe.lv{color:#dc2626}.lbs{border:1px solid #fecaca;border-radius:10px;padding:8px 12px;margin:10px 0}.lbs button{width:100%;margin-top:6px}
 .steps li.dn{opacity:.45;text-decoration:line-through}.steps li.cu{font-weight:700}
 .pf{padding:8px 0;border-bottom:1px solid #eee}.pf>span{display:block;color:#5f6670;font-size:13px}
 .rdo{display:flex;flex-direction:column;gap:8px;margin:10px 0}
@@ -269,6 +278,43 @@ details.via ol li.b::before,details.via ol li.a::before{background:var(--c)}
 details.via ol li em{font-style:normal;font-size:11px;font-weight:700;color:var(--c)}
 .xdirs button i{font-style:normal;font-size:11.5px;color:var(--ink3,#6B7380);margin-top:2px}
 details.xvia{margin:4px 0 8px 10px}details.xvia .xstops{margin-left:0}
+
+/* ===== Profile ===== */
+.pr{display:flex;flex-direction:column;gap:0;padding-bottom:12px}
+.pr-hero{display:flex;gap:12px;align-items:flex-start;background:#EEF4EE;border:1px solid #D7E6D5;border-radius:16px;padding:12px 14px;margin:2px 0 14px}
+.pr-hero b{display:block;font-size:14.5px;color:var(--ink)}.pr-hero small{display:block;color:var(--ink2);font-size:12.5px;line-height:1.5;margin-top:2px}
+.pr-logo{width:34px;height:34px;border-radius:10px;background:#fff;color:#2F7D32;display:grid;place-items:center;flex-shrink:0;border:1px solid #D7E6D5}
+.pr-sh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:16px 2px 6px}
+.pr-sh h3{margin:0;font-size:12.5px;font-weight:700;letter-spacing:.02em;color:var(--ink3)}
+.pr-card{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.pr-row{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:56px;color:inherit;text-decoration:none;width:100%;background:none;border:0;font:inherit;text-align:left}
+.pr-row+.pr-row{border-top:1px solid var(--line2)}
+.pr-av{width:36px;height:36px;border-radius:11px;background:var(--soft);color:var(--ink2);display:grid;place-items:center;flex-shrink:0}
+.pr-tx{flex:1;min-width:0;display:flex;flex-direction:column}.pr-tx b{font-size:15px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.pr-tx small{color:var(--ink3);font-size:12.5px;line-height:1.45;margin-top:1px;overflow-wrap:anywhere}
+.pr-empty{align-items:flex-start}.pr-empty .pr-av{margin-top:2px}
+.pr-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pr-chips button{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--fld);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;white-space:nowrap;cursor:pointer}
+.pr-chips button:hover,.pr-go:hover,.pr-link:hover{border-color:var(--ink3)}
+.pr-row:not(.pr-empty):not(.pr-edit) .pr-chips{display:none}
+.pr-go{flex-shrink:0;height:34px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+.pr-x{flex-shrink:0;width:34px;height:34px;border:0;border-radius:999px;background:none;color:var(--ink3);display:grid;place-items:center;cursor:pointer}.pr-x:hover{background:var(--soft);color:#b91c1c}
+.pr-link{display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:var(--acc);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:4px 2px}
+.pr-ic.sm{width:15px;height:15px}
+.pr-none{display:flex;gap:10px;align-items:center;padding:14px;color:var(--ink3);font-size:13px}.pr-none svg{flex-shrink:0;opacity:.7}
+.pr-msg{margin:6px 4px 0;font-size:12.5px;color:var(--ink2);min-height:0}.pr-msg:empty{display:none}
+.pr-tg{cursor:pointer;position:relative}.pr-tg input{position:absolute;opacity:0;width:1px;height:1px}
+.pr-tg i{width:46px;height:28px;border-radius:999px;background:#CDD1CB;position:relative;flex-shrink:0;transition:background .2s}
+.pr-tg i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.pr-tg input:checked+i{background:#16A34A}.pr-tg input:checked+i::after{transform:translateX(18px)}
+.pr-tg input:focus-visible+i{outline:2px solid var(--acc);outline-offset:2px}
+.pr-ok{display:inline-block;flex-shrink:0;font-size:12px;font-weight:700;color:#166534;background:#DCFCE7;border-radius:999px;padding:2px 10px}
+.pr-sos .pr-av{background:#FDECEC;color:#B42318}
+.pr-num{font-size:17px;font-weight:700;color:#B42318;font-variant-numeric:tabular-nums}
+.pr-sos:hover,.pr-btnrow:hover{background:var(--fld)}.pr-btnrow{cursor:pointer;color:var(--ink)}.pr-btnrow>svg{color:var(--ink3)}
+.pr-foot{font-size:12px;color:var(--ink3);margin:6px 4px 0}
+.pr-app{margin-top:0}.pr-appic{border-radius:11px;flex-shrink:0}.pr-appb{padding:0 14px 10px}.pr-appb .go{width:100%}.pr-appb ol{margin:0}
+.pr .ds{flex-shrink:0}
 </style>
 </head>
 <body>
@@ -311,7 +357,7 @@ details.xvia{margin:4px 0 8px 10px}details.xvia .xstops{margin-left:0}
       <div class="sh"><button class="ib sm" type="button" data-back aria-label="กลับหน้า Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><h2>ชั้นข้อมูลและสายรถ</h2></div>
       <div class="ft">แสดงบนแผนที่</div>
       <div class="chips mrow" id="lchips" role="group" aria-label="ชั้นข้อมูลบนแผนที่"><button type="button" data-m="rail" class="on">รถไฟฟ้า</button><button type="button" data-m="bus">รถเมล์</button><button type="button" data-m="boat">เรือ</button><button type="button" data-m="van">รถตู้</button><button type="button" data-m="song">สองแถว</button></div>
-      <div class="dsl"><span class="ds live">LIVE</span> GPS จริง (ยังไม่มีแหล่งข้อมูล) · <span class="ds est">ESTIMATED</span> ประมาณการ · <span class="ds sch">SCHEDULED</span> ตามตาราง</div>
+      <div class="dsl"><span class="ds live">LIVE</span> GPS จริงจากผู้โดยสารที่แชร์ (จุดแดง) · <span class="ds est">ESTIMATED</span> ประมาณการ · <span class="ds sch">SCHEDULED</span> ตามตาราง</div>
       <p class="hint" id="trk"></p>
       <p class="hint" id="xnote" hidden></p>
       <div id="xsel" class="xsel"></div>
@@ -661,7 +707,7 @@ const rail3d={id:'rail3d',type:'custom',renderingMode:'3d',
     used.forEach((h,i)=>{let e=this.bb[i];if(!e){e=document.createElement('div');e.className='badge2 bb';this.ov.append(e);this.bb[i]=e}
       const x=h.x,y=h.y,z=4.4,cx=M64[0]*x+M64[4]*y+M64[8]*z+M64[12],cy=M64[1]*x+M64[5]*y+M64[9]*z+M64[13],w=M64[3]*x+M64[7]*y+M64[11]*z+M64[15];
       if(w<=0){e.style.display='none';return}e.style.display='';e.style.left=((cx/w*.5+.5)*W).toFixed(1)+'px';e.style.top=((1-(cy/w*.5+.5))*H).toFixed(1)+'px';e.style.background=h.it.color;
-      const t='สาย '+h.it.ref;if(e.textContent!==t)e.textContent=t});
+      const t=h.t||'สาย '+h.it.ref;if(e.textContent!==t)e.textContent=t});
     for(let i=used.length;i<this.bb.length;i++)this.bb[i].style.display='none'},
   // VAO ของ mesh (+ buffer สำหรับ instance)
   meshVAO(data,inst){const gl=this.gl,vao=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
@@ -675,7 +721,7 @@ const rail3d={id:'rail3d',type:'custom',renderingMode:'3d',
   reset(){const gl=this.gl;if(R3.chunks&&gl)R3.chunks.forEach(c=>{if(c.g)['o','t','s'].forEach(k=>c.g[k]&&(gl.deleteBuffer(c.g[k].buf),gl.deleteVertexArray(c.g[k].vao)))});R3.chunks=null;if(this.m)this.m.triggerRepaint()},
   render(gl,matrix){
     try{
-    const m=this.m,z=m.getZoom(),rail=R3.on,busOn=MODES.bus&&XSEL.some(x=>x.mode==='bus'&&x.sim);
+    const m=this.m,z=m.getZoom(),rail=R3.on,busOn=MODES.bus&&(XSEL.some(x=>x.mode==='bus'&&x.sim)||!!EBT);
     if((!rail&&!busOn)||z<14.3){if(this.bp){this.badges(null,[],false);this.busBadges(null,[])}return}
     if(!R3.chunks)R3.chunks=plan3d();
     const ce=m.getCenter(),cp=L3(ce.lat,ce.lng),R=Math.min(7000,Math.max(1400,1900*Math.pow(2,16-z)));
@@ -704,6 +750,12 @@ const rail3d={id:'rail3d',type:'custom',renderingMode:'3d',
           add(P(6.03,-1.05,2.7),P(6.03,1.05,2.7),P(6.03,1.05,3.0),P(6.03,-1.05,3.0));      // หน้ารถ
           add(P(4.3,1.262,2.5),P(2.9,1.262,2.5),P(2.9,1.262,2.78),P(4.3,1.262,2.78))}});  // ข้างรถใกล้ประตู
       if(z>=15.3)x.sim.stops.forEach(st=>{if(st.d>80||Math.hypot(st.x-cp[0],st.y-cp[1])>R)return;SI.push(st.x,st.y,0,st.dx,st.dy,c[0],c[1],c[2])})});
+    // รถคันถัดไปแบบประมาณของเส้นทางที่กำลังดู/เดินทาง ใช้โมเดลรถเมล์คันเดียวกัน (ตำแหน่งคำนวณใหม่ทุกเฟรมจึงวิ่งลื่น)
+    if(EBT&&MODES.bus){const e=estNext(EBT.R,EBT.l);if(e&&!lbApproach(EBT.R,EBT.l)){const x=EBT.it,c=HEX(x.color),v=x.liv||(x.liv=busLivery(x)),uv=busSignUV(x,v),
+      p=L3(e.pos.lat,e.pos.lng),A=L3(e.a.lat,e.a.lng),B=L3(e.b.lat,e.b.lng),l=Math.hypot(B[0]-A[0],B[1]-A[1]),dx=l>.5?(B[0]-A[0])/l:(EBT.dx||1),dy=l>.5?(B[1]-A[1])/l:(EBT.dy||0),dc=Math.hypot(p[0]-cp[0],p[1]-cp[1]);
+      EBT.dx=dx;EBT.dy=dy;if(dc<=R){(BI[v]=BI[v]||[]).push(p[0],p[1],0,dx,dy,c[0],c[1],c[2]);bh.push({x:p[0],y:p[1],dc:-1,it:x,t:`สาย ${x.ref} · ≈ ${minTxt(e.sec)}`});
+        const F=FR(p[0],p[1],dx,dy),[u0,v0,u1,v1]=uv,P=(lx,ly,lz)=>fw(F,lx,ly,lz),add=(A,Bq,Cq,Dq)=>BS.push(...A,u0,v1,...Bq,u1,v1,...Cq,u1,v0,...A,u0,v1,...Cq,u1,v0,...Dq,u0,v0);
+        add(P(6.03,-1.05,2.7),P(6.03,1.05,2.7),P(6.03,1.05,3.0),P(6.03,-1.05,3.0));add(P(4.3,1.262,2.5),P(2.9,1.262,2.5),P(2.9,1.262,2.78),P(4.3,1.262,2.78))}}}
     gl.useProgram(this.P);gl.uniform1f(U.inst,1);gl.uniform1f(U.fade,0);
     const drawI=(o,a)=>{if(!a||!a.length)return;gl.bindVertexArray(o.vao);gl.bindBuffer(gl.ARRAY_BUFFER,o.ib);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STREAM_DRAW);gl.drawArraysInstanced(gl.TRIANGLES,0,o.n,a.length/8)};
     Object.keys(BI).forEach(v=>drawI(this.busV[v],BI[v]));drawI(this.shel,SI);
@@ -919,8 +971,8 @@ function bindNear(s){const st=$('stn');
 // ----- ชั้นแผนที่ -----
 function addXLayers(){
   map.addSource('jr',{type:'geojson',data:FC([])});
-  map.addLayer({id:'jr-case',type:'line',source:'jr',paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],10,5,16,12]},layout:{'line-cap':'round','line-join':'round'}});
-  map.addLayer({id:'jr',type:'line',source:'jr',paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],10,3,16,7.5]},layout:{'line-cap':'round','line-join':'round'}});
+  map.addLayer({id:'jr-case',type:'line',source:'jr',paint:{'line-offset':['interpolate',['linear'],['zoom'],13,0,15,['*',['get','o'],-2.5],17,['*',['get','o'],-6],19,['*',['get','o'],-12]],'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],10,5,16,12]},layout:{'line-cap':'round','line-join':'round'}});
+  map.addLayer({id:'jr',type:'line',source:'jr',paint:{'line-offset':['interpolate',['linear'],['zoom'],13,0,15,['*',['get','o'],-2.5],17,['*',['get','o'],-6],19,['*',['get','o'],-12]],'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],10,3,16,7.5]},layout:{'line-cap':'round','line-join':'round'}});
   map.addSource('rd',{type:'geojson',data:FC([])});
   map.addLayer({id:'rd-case',type:'line',source:'rd',paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],10,6,16,13]},layout:{'line-cap':'round','line-join':'round'}});
   map.addLayer({id:'rd',type:'line',source:'rd',paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],10,3.5,16,8]},layout:{'line-cap':'round','line-join':'round'}});
@@ -935,6 +987,22 @@ function addXLayers(){
   map.addLayer({id:'xb',type:'circle',source:'xb',maxzoom:14.6,paint:{'circle-color':['get','c'],'circle-radius':['interpolate',['linear'],['zoom'],10,3.5,14,6.5],'circle-stroke-color':'#fff','circle-stroke-width':2}});
   map.on('click','xs',e=>{const f=e.features&&e.features[0];if(!f)return;const c=f.geometry.coordinates;if(BS){const n=BS.near(c[1],c[0],60).find(([k])=>BS.S[k].n===f.properties.n)||BS.near(c[1],c[0],40)[0];if(n){stopSheet(n[0]);return}}stopPopup(c[0],c[1],f.properties.n)});
   map.on('mouseenter','xs',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','xs',()=>map.getCanvas().style.cursor='');
+  // รถเมล์ LIVE: GPS จริงจากโทรศัพท์ของผู้โดยสารที่อยู่บนรถคันนั้นและกดยินยอมแชร์
+  map.addSource('lb',{type:'geojson',data:FC([])});
+  map.addLayer({id:'lb-halo',type:'circle',source:'lb',paint:{'circle-radius':16,'circle-color':'#dc2626','circle-opacity':.18}});
+  map.addLayer({id:'lb',type:'circle',source:'lb',paint:{'circle-radius':8,'circle-color':'#dc2626','circle-stroke-color':'#fff','circle-stroke-width':2.5}});
+  map.addLayer({id:'lb-t',type:'symbol',source:'lb',layout:{'text-field':['get','ref'],'text-size':12,'text-offset':[0,-1.7],'text-allow-overlap':true,'text-font':['DIN Pro Bold','Arial Unicode MS Bold']},paint:{'text-color':'#991b1b','text-halo-color':'#fff','text-halo-width':2}});
+  map.on('click','lb',e=>{const f=e.features&&e.features[0];if(!f)return;const p=f.properties,el=document.createElement('div');
+    el.innerHTML=`<b>สาย ${esc(p.ref||'?')}</b>${p.to?` <small>ทิศ ${esc(p.to)}</small>`:''}<p class="hint"><span class="ds live">LIVE</span> GPS จริงจากผู้โดยสารบนรถคันนี้ · อัปเดต ${esc(ago(p.t))}</p>`;
+    new mapboxgl.Popup({closeButton:true,offset:12,maxWidth:'260px'}).setLngLat(f.geometry.coordinates).setDOMContent(el).addTo(map)});
+  map.on('mouseenter','lb',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','lb',()=>map.getCanvas().style.cursor='');
+  map.addSource('eb',{type:'geojson',data:FC([])});
+  map.addLayer({id:'eb',type:'circle',source:'eb',maxzoom:14.3,paint:{'circle-radius':9,'circle-color':'#fff','circle-stroke-color':['get','c'],'circle-stroke-width':3.5,'circle-opacity':.95}});
+  map.addLayer({id:'eb-t',type:'symbol',source:'eb',maxzoom:15.5,layout:{'text-field':['get','t'],'text-size':12,'text-offset':['interpolate',['linear'],['zoom'],14,['literal',[0,-1.8]],16,['literal',[0,-3.2]]],'text-allow-overlap':true,'text-font':['DIN Pro Bold','Arial Unicode MS Bold']},paint:{'text-color':'#1f2937','text-halo-color':'#fff','text-halo-width':2}});
+  map.on('click','eb',e=>{const f=e.features&&e.features[0];if(!f)return;const el=document.createElement('div');
+    el.innerHTML=`<b>${esc(f.properties.t)}</b><p class="hint"><span class="ds est">ESTIMATED</span> ตำแหน่งประมาณจากความถี่เดินรถ ไม่ใช่ GPS ของรถคันจริง</p>`;
+    new mapboxgl.Popup({closeButton:true,offset:12,maxWidth:'260px'}).setLngLat(f.geometry.coordinates).setDOMContent(el).addTo(map)});
+  lbDraw();
   drawX()}
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(MODES[m]&&!Object.keys(MODES).some(k=>k!==m&&MODES[k])){toastMsg('เลือกไว้อย่างน้อย 1 ประเภท');return}xNote('');setMode(m,!MODES[m])});
 $('xq').oninput=e=>{xQ=e.target.value;renderBrowse()};
@@ -1095,7 +1163,9 @@ function stopSheet(i){
   const el=document.createElement('div');el.className='pp ps';
   const mn=v=>v==null?'':v<60?' · กำลังมา':' · ≈ '+Math.round(v/60)+' นาที';
   el.innerHTML=`<div class="psh"><small>ป้ายรถเมล์</small><b>${esc(sn(i))}</b></div><div class="psl">`+(L.length?L.map(r=>{
-      const sel=XSEL.find(x=>x.key===r.g.key);let eta='';if(sel&&sel.sim){const st=sel.sim.stops.find(z=>dM({lat:z.c[1],lng:z.c[0]},BS.S[r.j])<45);const e=st&&busEta(sel,st,t);if(e)eta=' · รถคันถัดไป'+mn(Math.min(...e.filter(v=>v!=null)))}
+      const sel=XSEL.find(x=>x.key===r.g.key);let eta='';
+      if(JWAIT[r.g.mode]){const pts=r.g.q[r.d].map(k=>BS.S[k]),cd=cumDist(pts),pk='x:'+r.g.key+':'+r.d,lv=liveAlong(pk,pts,r.pos,cd);
+        eta=lv?`<em class="pe lv">● LIVE รถคันจริงอีก ${lv.dist>=1000?(lv.dist/1000).toFixed(1)+' กม.':Math.round(lv.dist)+' ม.'}</em>`:`<em class="pe">รถคันถัดไป ≈ ${minTxt(estArr(pk,r.g.mode,cd[r.pos]))} <i>(ประมาณ)</i></em>`}
       return`<button class="psr${sel?' on':''}" data-k="${esc(r.g.key)}" style="${sel?'--c:'+sel.color:''}"><b>${esc(r.g.ref||MODE_N[r.g.mode])}</b><span>${esc(dirName(r.g,r.d))}<small>${r.g.mode!=='bus'?MODE_N[r.g.mode]+' · ':''}${esc(r.g.opc)}${eta}</small></span></button>`}).join('')
     :'<p class="hint">ยังไม่มีข้อมูลสายที่จอดป้ายนี้ใน OpenStreetMap</p>')+`</div><div class="psa"><button data-ab="A">ไปจากป้ายนี้</button><button data-ab="B">ไปป้ายนี้</button></div><small class="pn"><span class="ds est">ESTIMATED</span> ตำแหน่งและเวลารถเมล์เป็นค่าประมาณ ยังไม่มี GPS จากผู้ให้บริการ</small>`;
   el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{addX(b.dataset.k);b.classList.toggle('on')});
@@ -1158,7 +1228,9 @@ function buildJN(){
   LINES.forEach(L=>{const sp=SPL[L.id];
     const ids=L.st.map((s,i)=>{const key=L.id+'|'+s;if(!RN.has(key)){const p=sp.pts[sp.idx[i]];RN.set(key,add(p.lat,p.lng,s,'rail',{L}))}return RN.get(key)});
     const si=L.st.map((_,i)=>i);P.push({mode:'rail',L,d:1,stops:ids,si},{mode:'rail',L,d:-1,stops:[...ids].reverse(),si:[...si].reverse()})});
-  if(BS){const BN=BS.S.map(s=>s.R.length?add(s.lat,s.lng,s.n||'ป้ายรถเมล์ไม่มีชื่อ','stop',{sid:s.i}):-1);
+  // ป้ายที่ไม่มีชื่อในข้อมูล: เรียกตามป้ายที่มีชื่อใกล้ที่สุด (ไม่เกิน 420 ม.) เพื่อให้ผู้ใช้หาเจอ
+  const unnamed=s=>{const n=BS.near(s.lat,s.lng,420).find(([j])=>BS.S[j].n);return n?'ป้ายใกล้ '+BS.S[n[0]].n:'ป้ายรถเมล์ไม่มีชื่อ'};
+  if(BS){const BN=BS.S.map(s=>s.R.length?add(s.lat,s.lng,s.n||unnamed(s),'stop',{sid:s.i}):-1);
     XCAT.list.forEach(g=>(g.q||[]).forEach((q,d)=>{const st=q.map(sid=>BN[sid]).filter(x=>x>=0);
       // ป้ายต้น/ปลายที่อยู่ห่างป้ายถัดไปเกิน 2 กม. เป็นข้อมูลหลุด (เช่น ป้ายของสายอื่นติดมา) ไม่ใช้
       while(st.length>2&&dM(N[st[st.length-2]],N[st[st.length-1]])>2000)st.pop();
@@ -1220,6 +1292,15 @@ function resolvePlace(v){v=(v||'').trim();if(!v)return null;
   if(LL[v])return{lat:LL[v].lat,lng:LL[v].lng,label:v};
   if(BS){const s=BS.S.find(s=>s.n&&s.n===v&&s.R.length)||BS.S.find(s=>s.n&&s.n===v);if(s)return{lat:s.lat,lng:s.lng,label:v}}
   return null}
+// ป้ายขึ้น/ลงที่ไม่มีชื่อในข้อมูล: ถามชื่อถนนจาก Mapbox (ครั้งละไม่กี่ป้าย รอไม่เกิน 2.5 วินาที) แล้วเรียกว่า "ป้ายรถเมล์ ถ.xxx"
+const STNAME=new Map();
+async function nameStops(R){if(!R||!R.L)return;const ids=new Set();
+  R.L.forEach(j=>j.legs.forEach(l=>{if(l.t!=='ride'||l.p.mode==='rail')return;[l.p.stops[l.bi],l.p.stops[l.ai]].forEach(id=>{const n=R.J.N[id];if(n&&/ไม่มีชื่อ/.test(n.name))ids.add(id)})}));
+  const job=[...ids].slice(0,12).map(async id=>{const n=R.J.N[id],k=n.lat.toFixed(5)+','+n.lng.toFixed(5);
+    if(!STNAME.has(k))STNAME.set(k,fetch(`https://api.mapbox.com/search/geocode/v6/reverse?longitude=${n.lng}&latitude=${n.lat}&types=street,address&language=th&limit=1&access_token=${CONFIG.TOKEN}`)
+      .then(r=>r.ok?r.json():null).then(j=>{const p=j&&j.features&&j.features[0]&&j.features[0].properties;const st=p&&(p.context&&p.context.street&&p.context.street.name||p.name);return st?'ป้ายรถเมล์ '+st:null}).catch(()=>null));
+    const nm=await STNAME.get(k);if(nm)n.name=nm});
+  await Promise.race([Promise.all(job),new Promise(r=>setTimeout(r,2500))])}
 async function jplan(A,B,opt){const ban=opt&&opt.ban&&opt.ban.size?opt.ban:null;
   if(XM.some(k=>MODES[k]))await loadStops().catch(()=>null);
   if(!JN||JN.withBus!==!!BS)buildJN();const J=JN,t=now();
@@ -1227,7 +1308,8 @@ async function jplan(A,B,opt){const ban=opt&&opt.ban&&opt.ban.size?opt.ban:null;
   const O=acc(A),D=acc(B),all=[];
   const direct=dM(A,B);if(direct<1500)all.push({legs:[{t:'walk',m:direct,from:'orig',to:'dest',min:wmin(direct)}],time:wmin(direct),fare:0,walk:direct,wait:0,rides:0,eta:t+wmin(direct)*60,sig:'walk'});
   if(O.length&&D.length)[{walkW:1,fareW:0},{walkW:3,fareW:0},{walkW:1,fareW:.5},{walkW:1,fareW:0,noBus:1},{walkW:1,fareW:0,noRail:1}].forEach(o=>raptor(J,O,D,t,ban?{...o,ban}:o).forEach(j=>all.push(j)));
-  const uniq=new Map();all.forEach(j=>{if(!uniq.has(j.sig)||uniq.get(j.sig).time>j.time)uniq.set(j.sig,j)});
+  const rk=j=>j.sig==='walk'?'walk':j.legs.filter(l=>l.t==='ride').map(l=>l.p.L?l.p.L.id+':'+l.p.d:l.p.g.key+':'+l.p.d).join('|');
+  const uniq=new Map();all.forEach(j=>{const k=rk(j),o=uniq.get(k);if(!o||j.time<o.time-.5||(Math.abs(j.time-o.time)<=.5&&j.walk<o.walk))uniq.set(k,j)});
   let L=[...uniq.values()].sort((a,b)=>a.time-b.time);
   const fastest=L.length?L[0].time:0;L=L.filter(j=>j.time<=fastest*2+15).slice(0,6);
   if(BS)try{await fixCurbs({J,A,B},L)}catch(e){console.warn(e)}
@@ -1270,8 +1352,8 @@ function curbInfo(line,p){const k=Math.cos(p.lat*Math.PI/180),X=q=>[(q[0]-p.lng)
   if(!best)return null;best.at=(ox,oy)=>({lng:p.lng+(best.px+ox)/(111320*k),lat:p.lat+(best.py+oy)/111320});
   best.sideOf=q=>{const x=(q.lng-p.lng)*111320*k-best.px,y=(q.lat-p.lat)*111320-best.py;return{side:best.ux*y-best.uy*x,along:best.ux*x+best.uy*y}};return best}
 function curbFix(line,p){const c=curbInfo(line,p);if(!c||c.d>40||c.side>-CURB_RIGHT)return null;
-  let real=null;BS.near(p.lat,p.lng,90).forEach(([i])=>{const s=BS.S[i];if(!s.n||s.lat===p.lat&&s.lng===p.lng)return;const q=c.sideOf(s);
-    if(q.side>CROSS_MIN&&q.side<30&&Math.abs(q.along)<70){const sc=Math.abs(q.along)+q.side;if(!real||sc<real.sc)real={sc,s}}});
+  let real=null;BS.near(p.lat,p.lng,160).forEach(([i])=>{const s=BS.S[i];if(!s.n||s.lat===p.lat&&s.lng===p.lng)return;const q=c.sideOf(s);
+    if(q.side>CROSS_MIN&&q.side<35&&Math.abs(q.along)<150){const sc=Math.abs(q.along)+q.side;if(!real||sc<real.sc)real={sc,s}}});
   const base=cleanName(p.name)||'ป้ายรถเมล์';
   if(real)return{lat:real.s.lat,lng:real.s.lng,name:cleanName(real.s.n),opp:1,was:base,c};
   const q=c.at(-c.uy*CURB_OFF,c.ux*CURB_OFF);return{lat:q.lat,lng:q.lng,name:'ฝั่งตรงข้าม '+base,opp:1,approx:1,was:base,c}}
@@ -1346,8 +1428,23 @@ async function drawRide(R,j){if(!map||!map.getSource('jr'))return;const F=[];
   for(const l of j.legs){if(l.t!=='ride')continue;let g=l.seg||null;
     if(!g&&l.p.mode!=='rail'&&l.p.g){const a=R.J.N[l.p.stops[l.bi]],b=R.J.N[l.p.stops[l.ai]];
       try{let rt=ROUTEC.get(l.p.g.key);if(!rt){rt=await loadRoute(l.p.g);ROUTEC.set(l.p.g.key,rt)}g=sliceRoute(rt.lines,a,b)}catch(e){}}
-    if(!g)g=legGeom(R,l);F.push({type:'Feature',properties:{c:legCol(l)},geometry:{type:'LineString',coordinates:g}})}
+    if(!g)g=legGeom(R,l);const ft={type:'Feature',properties:{c:legCol(l),o:l.p.mode==='rail'?0:1},geometry:{type:'LineString',coordinates:g}};F.push(ft);
+    // รถเมล์: ขอเส้นทางตามถนนจริงผ่านป้ายตามลำดับ โดยให้ทุกป้ายอยู่ฝั่งขอบทางของทิศที่รถวิ่ง (curb)
+    // ได้เส้นบนช่องทางที่ถูกฝั่ง ถ้าขอไม่ได้หรือเส้นอ้อมผิดปกติ ใช้เส้นจากข้อมูลเดิม
+    if(l.p.mode==='bus'||l.p.mode==='van'||l.p.mode==='song')roadGeom(R,l,g).then(rg=>{if(!rg||SHOWNJ!==j)return;ft.geometry.coordinates=rg;ft.properties.o=0;map.getSource('jr').setData(FC(F))})}
   if(SHOWNJ===j)map.getSource('jr').setData(FC(F))}
+const ROADC=new Map();
+function roadGeom(R,l,fallback){const ids=l.p.stops.slice(l.bi,l.ai+1);
+  let pts=ids.map(id=>R.J.N[id]);pts[0]=rideA(R,l);pts[pts.length-1]=rideB(R,l);return roadPts(pts,fallback)}
+function roadPts(pts,fallback){
+  if(pts.length>25){const k=[];for(let i=0;i<25;i++)k.push(pts[Math.round(i*(pts.length-1)/24)]);pts=k}
+  const key=pts.map(p=>p.lng.toFixed(5)+','+p.lat.toFixed(5)).join(';');if(ROADC.has(key))return ROADC.get(key);
+  const fl=fallback&&fallback.length>1?fallback.reduce((s,c,i)=>i?s+dM({lat:fallback[i-1][1],lng:fallback[i-1][0]},{lat:c[1],lng:c[0]}):0,0):0;
+  const p=fetch(`https://api.mapbox.com/directions/v5/mapbox/driving/${key}?geometries=geojson&overview=full&approaches=${pts.map(()=>'curb').join(';')}&access_token=${CONFIG.TOKEN}`)
+    .then(r=>r.ok?r.json():null).then(j=>{const rt=j&&j.routes&&j.routes[0];if(!rt)return null;
+      if(fl>0&&rt.distance>fl*1.6+400)return null;   // อ้อมผิดปกติ (เช่น ต้องกลับรถไกล) ไม่ใช้
+      return rt.geometry.coordinates}).catch(()=>null);
+  ROADC.set(key,p);return p}
 function clearRide(){SHOWNJ=null;if(map&&map.getSource('jr'))map.getSource('jr').setData(FC([]))}
 async function showJ(j){const R=JRES,J=R.J;JMK.forEach(m=>m.remove());JMK=[];
   const rails=j.legs.filter(l=>l.t==='ride'&&l.p.mode==='rail');route={legs:rails.map(l=>({L:l.p.L,walk:false}))};
@@ -1371,13 +1468,13 @@ async function jgo(){
   if(!A||!B){fail(`ไม่พบ${!A?'ต้นทาง':'ปลายทาง'} "${!A?va:vb}" ลองเลือกจากรายการ หรือพิมพ์ชื่อสถานที่ให้ชัดขึ้น`);return}
   if(dM(A,B)<50){err.textContent='ต้นทางกับปลายทางเป็นที่เดียวกัน';err.hidden=false;return}
   $('res').innerHTML='<p class="hint">กำลังคำนวณเส้นทาง…</p>';$('res').hidden=false;
-  try{const RR=await jplan(A,B);renderJ.noShow=true;renderJ(RR);renderJ.noShow=false;addHist(A,B);renderQuick();if(MQ.matches)setSheet('half');if(RR.L.length)showJ(RR.L.slice().sort((a,b)=>JSK[JSORT][0](a)-JSK[JSORT][0](b))[0]);if(MQ.matches){requestAnimationFrame(()=>{const sc=$('sc'),r=$('res');sc.scrollTo({top:r.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-8,behavior:'smooth'})})}}catch(e){console.error(e);$('res').innerHTML='<p class="hint">คำนวณเส้นทางไม่สำเร็จ ลองใหม่อีกครั้ง</p>'}}
+  try{const RR=await jplan(A,B);await nameStops(RR);renderJ.noShow=true;renderJ(RR);renderJ.noShow=false;addHist(A,B);renderQuick();if(MQ.matches)setSheet('half');if(RR.L.length)showJ(RR.L.slice().sort((a,b)=>JSK[JSORT][0](a)-JSK[JSORT][0](b))[0]);if(MQ.matches){requestAnimationFrame(()=>{const sc=$('sc'),r=$('res');sc.scrollTo({top:r.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-8,behavior:'smooth'})})}}catch(e){console.error(e);$('res').innerHTML='<p class="hint">คำนวณเส้นทางไม่สำเร็จ ลองใหม่อีกครั้ง</p>'}}
 function locateMe(){const err=$('err');err.hidden=true;
   if(!navigator.geolocation){err.textContent='อุปกรณ์นี้ไม่รองรับการระบุตำแหน่ง';err.hidden=false;return}
   $('fA').value='กำลังหาตำแหน่ง…';
   navigator.geolocation.getCurrentPosition(p=>{ME={lat:p.coords.latitude,lng:p.coords.longitude};$('fA').value='ตำแหน่งปัจจุบัน';
       if(map){const e=document.createElement('div');e.className='me';if(locateMe.mk)locateMe.mk.remove();locateMe.mk=new mapboxgl.Marker({element:e}).setLngLat([ME.lng,ME.lat]).addTo(map);map.easeTo({center:[ME.lng,ME.lat],zoom:15})}},
-    e=>{$('fA').value='';err.textContent=e.code===1?'ไม่ได้รับอนุญาตให้ใช้ตำแหน่ง เปิดได้ที่การตั้งค่า Safari > ตำแหน่ง':'หาตำแหน่งไม่สำเร็จ ลองใหม่อีกครั้ง';err.hidden=false},{enableHighAccuracy:true,timeout:15000})}
+    e=>{$('fA').value='';err.textContent=e.code===1?locDenied():'หาตำแหน่งไม่สำเร็จ ลองใหม่อีกครั้ง';err.hidden=false},{enableHighAccuracy:true,timeout:15000})}
 
 // ===== แผงข้อมูล =====
 function select(s){selSt=s;Object.values(STM).forEach(o=>o.els.forEach(e=>e.classList.remove('sel')));STM[s].els.forEach(e=>e.classList.add('sel'));drawStn();openStn();map.easeTo({center:[LL[s].lng,LL[s].lat],zoom:Math.max(map.getZoom(),16),pitch:60})}
@@ -1462,6 +1559,9 @@ async function drawWalks(R,j){if(!map||!map.getSource('jw'))return;const F=[];
 const legPt=(R,x)=>x==='orig'?R.A:x==='dest'?R.B:R.J.N[x];
 // ---------- Live Journey ----------
 let LIVE=null;
+// ข้อความเมื่อไม่ได้รับอนุญาตตำแหน่ง ตามอุปกรณ์ที่ใช้
+function locDenied(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(ua)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+  return 'ไม่ได้รับอนุญาตให้ใช้ตำแหน่ง '+(ios?'เปิดได้ที่ การตั้งค่า > Safari > ตำแหน่ง':/Android/i.test(ua)?'กดไอคอนข้างช่องที่อยู่เว็บ > สิทธิ์ > ตำแหน่ง > อนุญาต':'กดไอคอนแม่กุญแจหน้าช่องที่อยู่เว็บ > ตำแหน่ง > อนุญาต แล้วรีเฟรช')}
 function legGeom(R,l){if(l.t==='walk'){const a=wFrom(R,l),b=wTo(R,l);return l.geo||[[a.lng,a.lat],[b.lng,b.lat]]}
   if(l.p.mode==='rail'){const sp=SPL[l.p.L.id],a=sp.idx[l.p.si[l.bi]],b=sp.idx[l.p.si[l.ai]],pts=a<=b?sp.pts.slice(a,b+1):sp.pts.slice(b,a+1).reverse();return pts.map(p=>[p.lng,p.lat])}
   return l.p.stops.slice(l.bi,l.ai+1).map(n=>[R.J.N[n].lng,R.J.N[n].lat])}
@@ -1472,18 +1572,18 @@ function distToLine(p,G){let b=1e9;for(let i=0;i<G.length-1;i++){const A={lng:G[
   return G.length===1?dM(p,{lng:G[0][0],lat:G[0][1]}):b}
 const lineLen=G=>{let s=0;for(let i=1;i<G.length;i++)s+=dM({lng:G[i-1][0],lat:G[i-1][1]},{lng:G[i][0],lat:G[i][1]});return s};
 let ACtx=null;function beep(){if(!LS.get('bkk-sound',true))return;try{ACtx=ACtx||new (window.AudioContext||window.webkitAudioContext)();const o=ACtx.createOscillator(),g=ACtx.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(ACtx.destination);o.start();o.stop(ACtx.currentTime+.35)}catch(e){}}
-function alertUser(msg){ALOG.unshift({t:Date.now(),msg});if(ALOG.length>30)ALOG.pop();{const d=$('bdot');if(d)d.hidden=false}if(!$('t-notif').hidden)renderNotif();const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(alertUser.h);alertUser.h=setTimeout(()=>t.hidden=true,9000);beep();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+function alertUser(msg){ALOG.unshift({t:Date.now(),msg});if(ALOG.length>30)ALOG.pop();{const d=$('bdot');if(d)d.hidden=false}if(!$('t-notif').hidden)renderNotif();const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(alertUser.h);alertUser.h=setTimeout(()=>t.hidden=true,9000);beep();try{navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive)&&navigator.vibrate([200,100,200])}catch(e){}
   try{if(document.hidden&&window.Notification&&Notification.permission==='granted')new Notification('Bkk-map',{body:msg})}catch(e){}
   if(LIVE){LIVE.log.unshift({t:now(),msg});LIVE.log=LIVE.log.slice(0,8)}}
 async function startLive(j){
   if(!navigator.geolocation){alertUser('อุปกรณ์นี้ไม่รองรับการระบุตำแหน่ง จึงเริ่ม Live Trip ไม่ได้');return}
-  stopLive(true);const R=JRES;LIVE={R,j,leg:0,off:0,done:false,pos:null,log:[],alerted:{},ban:new Set()};
+  stopLive(true);const R=JRES;LIVE={R,j,leg:0,off:0,done:false,pos:null,log:[],alerted:{},ban:new Set(),share:RB.lsGet('bkk-busshare',false)};
   await drawWalks(R,j);addHist(R.A,R.B);renderQuick();
   try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}
   try{if(navigator.wakeLock)LIVE.wake=await navigator.wakeLock.request('screen')}catch(e){}
-  LIVE.watch=navigator.geolocation.watchPosition(livePos,e=>{if(!LIVE)return;LIVE.err=e.code===1?'ไม่ได้รับอนุญาตให้ใช้ตำแหน่ง เปิดได้ที่การตั้งค่า > Safari > ตำแหน่ง':'ยังหาตำแหน่งไม่ได้ กำลังลองใหม่…';renderLive()},{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
+  LIVE.watch=navigator.geolocation.watchPosition(livePos,e=>{if(!LIVE)return;LIVE.err=e.code===1?locDenied():'ยังหาตำแหน่งไม่ได้ กำลังลองใหม่…';renderLive()},{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
   showTab('live');alertUser('เริ่มเดินทาง: '+stepText(R,j.legs[0]))}
-function stopLive(silent){if(!LIVE)return;try{navigator.geolocation.clearWatch(LIVE.watch)}catch(e){}try{LIVE.wake&&LIVE.wake.release()}catch(e){}if(LIVE.mk)LIVE.mk.remove();LIVE=null;if(!silent)renderLive()}
+function stopLive(silent){if(!LIVE)return;lbStop();try{navigator.geolocation.clearWatch(LIVE.watch)}catch(e){}try{LIVE.wake&&LIVE.wake.release()}catch(e){}if(LIVE.mk)LIVE.mk.remove();LIVE=null;if(!silent)renderLive()}
 function stepText(R,l){if(!l)return'ถึงปลายทางแล้ว';const a=legStart(R,l),b=legEnd(R,l);
   return l.t==='walk'?`เดินไป${l.to==='dest'?'ปลายทาง':''} ${b.name||b.label||''} (${Math.round(l.m)} ม.${l.cross?' · ข้ามถนน':''})`:`ขึ้น ${legName(l)} (ทิศ ${legTo(R.J,l)}) ที่ ${a.name} ลงที่ ${b.name}`}
 function livePos(p){const L=LIVE;if(!L)return;const pos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};L.pos=pos;L.err=null;L.last=Date.now();
@@ -1497,10 +1597,11 @@ function livePos(p){const L=LIVE;if(!L)return;const pos={lat:p.coords.latitude,l
     break}
   // ออกนอกเส้นทาง → คำนวณใหม่
   if(l&&!L.done){const off=distToLine(pos,legGeom(R,l))>(l.t==='walk'?250:700)&&(pos.acc||0)<200;L.off=off?L.off+1:0;if(L.off>=3&&!L.replanning)replanLive('ออกนอกเส้นทาง')}
+  lbShare(L,pos,p.coords);
   renderLive()}
 async function replanLive(why,banCurrent){const L=LIVE;if(!L||!L.pos)return;L.replanning=true;
   if(banCurrent){const l=L.j.legs[L.leg];const nx=l&&l.t==='ride'?l:L.j.legs.slice(L.leg).find(x=>x.t==='ride');if(nx)L.ban.add(patKey(nx.p))}
-  try{const R=await jplan({lat:L.pos.lat,lng:L.pos.lng,label:'ตำแหน่งปัจจุบัน'},L.R.B,{ban:L.ban});
+  try{const R=await jplan({lat:L.pos.lat,lng:L.pos.lng,label:'ตำแหน่งปัจจุบัน'},L.R.B,{ban:L.ban});await nameStops(R);
     if(R.L.length){JRES=R;L.R=R;L.j=R.L[0];L.leg=0;L.off=0;L.alerted={};await drawWalks(R,L.j);if(map)showJ(L.j);alertUser(`${why}: คำนวณเส้นทางใหม่แล้ว · ${stepText(R,L.j.legs[0])}`)}
     else alertUser(`${why}: หาเส้นทางใหม่ไม่ได้ด้วยโหมดที่เลือก`)}catch(e){alertUser('คำนวณเส้นทางใหม่ไม่สำเร็จ')}
   L.replanning=false;renderLive()}
@@ -1517,43 +1618,171 @@ function renderLive(){const box=$('t-live');if(!box||box.hidden)return;const L=L
     <div class="meta"><span>${esc(R.A.label)} → ${esc(R.B.label)}</span><span>ค่าโดยสารรวม ≈ ${Math.round(L.j.fare)} บาท</span></div>
     ${L.err?`<p class="hint err">${esc(L.err)}</p>`:!L.pos?'<p class="hint">กำลังหาตำแหน่ง…</p>':`<p class="hint">ความแม่นยำ GPS ±${Math.round(L.pos.acc||0)} ม.</p>`}
     <div class="lvc" style="--c:${cur?(cur.t==='walk'?JCOL.walk:legCol(cur)):'#16a34a'}"><small>ตอนนี้</small><b>${esc(stepText(R,cur))}</b>${cur&&L.pos?`<small>อีก ${Math.round(dM(L.pos,legEnd(R,cur)))} ม. ถึง${esc(legEnd(R,cur).name||legEnd(R,cur).label||'')}</small>`:''}</div>
-    ${nx?`<div class="lvn"><small>ยานพาหนะคันถัดไป</small><b>${esc(legName(nx))}</b><small>ขึ้นที่ ${esc(legStart(R,nx).name)} · รอประมาณ ${Math.round(nx.wait)} นาที${nx.dep?' · ขบวนถัดไป '+hm(nx.dep):''}</small></div>`:''}
+    ${lbCard(L)}
+    ${nx&&!(nx.p.mode!=='rail'&&JWAIT[nx.p.mode])?`<div class="lvn"><small>ยานพาหนะคันถัดไป</small><b>${esc(legName(nx))}</b><small>ขึ้นที่ ${esc(legStart(R,nx).name)} · รอประมาณ ${Math.round(nx.wait)} นาที${nx.dep?' · ขบวนถัดไป '+hm(nx.dep):''}</small></div>`:''}
     <ol class="steps">${legs.map((l,i)=>`<li class="${i<L.leg?'dn':i===L.leg?'cu':''}" style="--c:${l.t==='walk'?JCOL.walk:legCol(l)}">${esc(stepText(R,l))}${l.t==='ride'?legStops(R.J,l):''}</li>`).join('')}</ol>
     <div class="acts"><button id="lvBad">รถไม่มา / มีปัญหา</button><button id="lvShare">แชร์การเดินทาง</button></div>
     <div class="acts"><button id="lvMap">ดูบนแผนที่</button><button id="lvStop">จบการเดินทาง</button></div>
     ${L.log.length?`<div class="ft">การแจ้งเตือน</div>${L.log.map(x=>`<p class="hint">${hm(x.t)} · ${esc(x.msg)}</p>`).join('')}`:''}</div>`;
   box.innerHTML=h;
   $('lvBad').onclick=()=>replanLive('แจ้งรถไม่มา/มีปัญหา',true);$('lvStop').onclick=()=>stopLive();$('lvMap').onclick=()=>{showJ(L.j);if(L.pos)map.easeTo({center:[L.pos.lng,L.pos.lat],zoom:16})};
-  $('lvShare').onclick=()=>shareTrip()}
+  $('lvShare').onclick=()=>shareTrip();
+  const bs=$('lbOn');if(bs)bs.onclick=()=>{L.share=!L.share;RB.lsSet('bkk-busshare',L.share);if(!L.share)lbStop();else alertUser('เริ่มแชร์ตำแหน่งรถเมื่อคุณอยู่บนรถ ขอบคุณที่ช่วยผู้โดยสารคนอื่น');renderLive()}}
+// ===== รถเมล์ LIVE จากผู้โดยสารที่แชร์ (crowdsourced GPS) =====
+// ตำแหน่งเป็น GPS จริงจากโทรศัพท์ของคนที่นั่งอยู่บนรถคันนั้น ส่งเฉพาะตอนที่ยืนยันได้ว่าอยู่บนรถ:
+// กำลังนั่งสายนี้ใน Live Trip + เคลื่อนที่เร็วกว่าเดินแล้ว + อยู่บนแนวเส้นทางของสาย + GPS แม่นพอ
+// ไม่มีคนแชร์ = ไม่มีจุด LIVE (ไม่เติมตำแหน่งปลอม) และตัดข้อมูลที่เก่ากว่า 2 นาทีทิ้ง
+const LB={list:[],un:null,sent:false,last:0,leg:-1,moving:false,prev:null};
+const ago=t=>{const s=Math.max(0,Math.round((Date.now()-t)/1000));return s<60?s+' วินาทีก่อน':Math.round(s/60)+' นาทีก่อน'};
+function lbFresh(){const t=Date.now(),me=RB.uid&&RB.uid();return LB.list.filter(b=>b.id!==me&&t-(b.updatedAt||0)<120000)}
+function lbDraw(){if(!map||!map.getSource||!map.getSource('lb'))return;
+  map.getSource('lb').setData(FC(lbFresh().map(b=>({type:'Feature',properties:{ref:b.ref||'',to:b.to||'',t:b.updatedAt},geometry:{type:'Point',coordinates:[b.lng,b.lat]}}))))}
+function lbWatch(){if(!RB.configured()||!RB.watchBuses)return;
+  const sub=()=>{if(LB.un)LB.un();LB.un=RB.watchBuses(a=>{LB.list=a;lbDraw();if(LIVE)renderLive()},()=>{})};
+  sub();setInterval(sub,5*60000);setInterval(()=>{lbDraw();if(LIVE)renderLive()},20000)}
+function lbShare(L,pos,c){const l=L.j.legs[L.leg];
+  if(!(L.share&&l&&l.t==='ride'&&l.p.mode!=='rail'&&RB.configured())){L.shareState=null;lbStop();return}
+  if(LB.leg!==L.leg){lbStop();LB.leg=L.leg}
+  const t=Date.now(),sp=c&&c.speed!=null&&!isNaN(c.speed)?c.speed:(LB.prev?dM(LB.prev,pos)/Math.max(1,(t-LB.prev.t)/1000):0);LB.prev={lat:pos.lat,lng:pos.lng,t};
+  if(sp>3.5)LB.moving=true; // > 12.6 กม./ชม. เร็วกว่าคนเดิน = ขึ้นรถแล้ว (ยืนรอที่ป้ายไม่นับ)
+  const onLine=distToLine(pos,legGeom(L.R,l))<150,good=(pos.acc||999)<60;
+  L.shareState=!LB.moving?'wait':!onLine?'off':!good?'acc':'on';
+  if(L.shareState!=='on'||t-LB.last<10000)return;LB.last=t;
+  RB.shareBus({pk:patKey(l.p),ref:String(l.p.g.ref||''),to:String(legTo(L.R.J,l)||''),lat:+pos.lat.toFixed(6),lng:+pos.lng.toFixed(6),hd:c&&c.heading!=null&&!isNaN(c.heading)?Math.round(c.heading):-1})
+    .then(()=>{LB.sent=true}).catch(()=>{L.shareState='err'})}
+function lbStop(){LB.moving=false;LB.prev=null;LB.last=0;if(LB.sent){LB.sent=false;RB.stopBus&&RB.stopBus().catch(()=>{})}}
+// รถคันจริงของสายและทิศเดียวกันที่ยังไม่ถึงป้ายที่เราจะขึ้น ระยะตามแนวเส้นทาง
+function liveAlong(pk,pts,pos,cd){let best=null;
+  for(const b of lbFresh()){if(b.pk!==pk)continue;let k=-1,bd=1e9;pts.forEach((p,i)=>{const d=dM(b,p);if(d<bd){bd=d;k=i}});
+    if(bd>500||k>pos)continue;const dist=Math.max(0,cd[pos]-cd[k]);if(!best||dist<best.dist)best={dist,t:b.updatedAt,ref:b.ref}}
+  return best}
+const cumDist=P=>{const c=[0];for(let i=1;i<P.length;i++)c.push(c[i-1]+dM(P[i-1],P[i]));return c};
+function lbApproach(R,l){if(!l||l.t!=='ride'||l.p.mode==='rail')return null;const pts=l.p.stops.map(n=>R.J.N[n]);return liveAlong(patKey(l.p),pts,l.bi,l.p.cd||cumDist(pts))}
+function lbCard(L){const R=L.R,legs=L.j.legs,cur=legs[L.leg];
+  const tgt=cur&&cur.t==='ride'&&cur.p.mode!=='rail'&&!LB.moving?cur:legs.slice(L.leg).find(x=>x.t==='ride'&&x.p.mode!=='rail'&&x!==cur);
+  const a=lbApproach(R,tgt);let h='';
+  if(tgt)h+=a?`<div class="lvn lbn"><small><span class="ds live">LIVE</span> ${esc(legName(tgt))} คันจริงที่กำลังมา</small><b>อีก ${a.dist>=1000?(a.dist/1000).toFixed(1)+' กม.':Math.round(a.dist)+' ม.'} ถึง${esc(legStart(R,tgt).name)}</b><small>≈ ${Math.max(1,Math.round(a.dist/JMPM.bus))} นาที (ประมาณจากระยะทาง) · GPS จากผู้โดยสาร ${esc(ago(a.t))}</small></div>`
+    :estCard(R,tgt);
+  if(RB.configured()&&cur&&cur.t==='ride'&&cur.p.mode!=='rail'){const st={on:'<span class="ds live">LIVE</span> กำลังแชร์ตำแหน่งรถคันนี้',wait:'จะเริ่มแชร์เมื่อรถออกตัว (ยืนยันว่าคุณอยู่บนรถแล้ว)',off:'ตำแหน่งอยู่นอกเส้นทางของสายนี้ ยังไม่แชร์',acc:'GPS ยังไม่แม่นพอ ยังไม่แชร์',err:'ส่งตำแหน่งไม่สำเร็จ จะลองใหม่'}[L.shareState]||'';
+    h+=`<div class="lbs"><p class="hint">${L.share?st:'ช่วยคนที่รอรถสายนี้: แชร์ตำแหน่งรถระหว่างที่คุณนั่งอยู่ ส่งเฉพาะพิกัดรถ ไม่มีชื่อหรือเบอร์ หยุดเองเมื่อลงรถ'}</p><button id="lbOn" class="${L.share?'':'go'}">${L.share?'หยุดแชร์ตำแหน่งรถ':'แชร์ตำแหน่งรถคันนี้'}</button></div>`}
+  return h}
+// ===== รถคันถัดไปแบบประมาณ (ESTIMATED) =====
+// ยังไม่มี GPS จากผู้ให้บริการ จึงประมาณจากความถี่เดินรถ (รอเฉลี่ย JWAIT นาที = ออกทุก 2×JWAIT) และความเร็วเฉลี่ยของสาย
+// แสดงเป็นจุดขอบสีสาย พื้นขาว ติดคำว่า "≈" และ ESTIMATED เสมอ ต่างจากจุดแดง LIVE ที่เป็น GPS จริง
+// ถ้ามีผู้โดยสารแชร์ GPS ของรถคันจริงที่กำลังมา จะใช้ของจริงแทนและซ่อนค่าประมาณ
+const hashS=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
+function estArr(pk,mode,dist){const H=JWAIT[mode]*2*60,spd=JMPM[mode]/60;return(((dist/spd-(Date.now()/1000+hashS(pk)))%H)+H)%H}
+function estNext(R,l){if(!l||l.t!=='ride'||l.p.mode==='rail')return null;
+  const spd=JMPM[l.p.mode]/60,cd=l.p.cd,st=l.p.stops,sec=estArr(patKey(l.p),l.p.mode,cd?cd[l.bi]:0);
+  const at=(cd?cd[l.bi]:0)-sec*spd;
+  const path=ebPath(R,l);if(path&&cd&&cd[l.bi]>0){const q=alongPath(path,Math.max(0,at)/cd[l.bi]);return{sec,pre:at<0,...q}}
+  let i=0;if(cd)while(i<st.length-2&&cd[i+1]<at)i++;
+  const a=R.J.N[st[i]],b=R.J.N[st[i+1]]||a,f=cd&&at>0&&cd[i+1]>cd[i]?Math.min(1,(at-cd[i])/(cd[i+1]-cd[i])):0;
+  return{sec,pre:at<0,a,b:b===a?R.J.N[st[Math.max(0,i-1)]]:b,pos:{lat:a.lat+(b.lat-a.lat)*f,lng:a.lng+(b.lng-a.lng)*f}}}
+// เส้นทางตามถนนจริงจากต้นสายถึงป้ายที่ขึ้น (ไม่ใช่เส้นตรงระหว่างป้าย ซึ่งอาจตัดผ่านแม่น้ำหรือตึก)
+// ลำดับที่ใช้: Directions API ผ่านป้ายตามลำดับแบบชิดขอบทาง → เส้นสายรถจาก OpenStreetMap → ยังไม่ได้ก็ใช้เส้นตรงชั่วคราว
+const EBPATH=new Map();
+function ebPath(R,l){if(!l.bi)return null;const k=patKey(l.p)+'|'+l.bi,v=EBPATH.get(k);if(v!==undefined)return v;EBPATH.set(k,null);
+  const pts=l.p.stops.slice(0,l.bi+1).map(n=>R.J.N[n]),chord=pts.map(p=>[p.lng,p.lat]);
+  roadPts(pts,chord).then(async g=>{if(!g&&l.p.g){try{let rt=ROUTEC.get(l.p.g.key);if(!rt){rt=await loadRoute(l.p.g);ROUTEC.set(l.p.g.key,rt)}g=sliceRoute(rt.lines,pts[0],pts[pts.length-1])}catch(e){}}
+    if(g&&g.length>1)EBPATH.set(k,g)}).catch(()=>{});
+  return null}
+function alongPath(P,f){const c=[0];for(let i=1;i<P.length;i++)c.push(c[i-1]+dM({lng:P[i-1][0],lat:P[i-1][1]},{lng:P[i][0],lat:P[i][1]}));
+  const T=c[c.length-1],at=d=>{d=Math.min(T,Math.max(0,d));let i=0;while(i<P.length-2&&c[i+1]<d)i++;const t=c[i+1]>c[i]?(d-c[i])/(c[i+1]-c[i]):0;
+    return{lng:P[i][0]+(P[i+1][0]-P[i][0])*t,lat:P[i][1]+(P[i+1][1]-P[i][1])*t}};
+  // ทิศของรถดูจากช่วงยาว ±10 ม. รอบตำแหน่ง (เส้นจาก API มีจุดซ้ำกันได้ ถ้าใช้ช่วงสั้นทิศจะเป็นศูนย์และโมเดลรถหาย)
+  const tg=Math.min(1,Math.max(0,f))*T,A=at(tg-10),B=at(tg+10);
+  return{a:A,b:B,pos:at(tg)}}
+const minTxt=sec=>sec<60?'น้อยกว่า 1 นาที':Math.round(sec/60)+' นาที';
+function estCard(R,l){const e=estNext(R,l);if(!e)return'';
+  return `<div class="lvn ebn" style="--c:${legCol(l)}"><small><span class="ds est">ESTIMATED</span> ${esc(legName(l))} คันถัดไป</small><b id="ebTxt">≈ ${minTxt(e.sec)} ถึง${esc(legStart(R,l).name)}</b><small>${e.pre?'รถคันถัดไปยังไม่ออกจากต้นสาย · ':''}ประมาณจากความถี่เดินรถ ไม่ใช่ GPS${RB.configured()?' · ยังไม่มีผู้โดยสารแชร์ตำแหน่งรถคันจริง':''}</small></div>`}
+// เป้าหมาย: ขาที่กำลังรอขึ้นใน Live Trip หรือรถเมล์คันแรกของเส้นทางที่กำลังดูบนแผนที่
+function ebTarget(){if(LIVE){const legs=LIVE.j.legs,cur=legs[LIVE.leg];
+    const l=cur&&cur.t==='ride'&&cur.p.mode!=='rail'&&!LB.moving?cur:legs.slice(LIVE.leg).find(x=>x.t==='ride'&&x.p.mode!=='rail'&&x!==cur);return l?{R:LIVE.R,l}:null}
+  if(SHOWNJ&&JRES){const l=SHOWNJ.legs.find(x=>x.t==='ride'&&x.p.mode!=='rail');return l?{R:JRES,l}:null}return null}
+let EBT=null;
+function ebTick(){if(!map||!map.getSource||!map.getSource('eb'))return;const T=ebTarget(),F=[];
+  if(T){const g=T.l.p.g,k=patKey(T.l.p)+'|'+T.l.bi;if(!EBT||EBT.k!==k)EBT={k,R:T.R,l:T.l,it:{ref:g.ref||g.name||'',color:legCol(T.l),opc:g.opc,mode:'bus'}}}else EBT=null;
+  if(T&&!lbApproach(T.R,T.l)){const e=estNext(T.R,T.l);if(e){F.push({type:'Feature',properties:{t:`${T.l.p.g.ref||''} ≈ ${minTxt(e.sec)}`,c:legCol(T.l)},geometry:{type:'Point',coordinates:[e.pos.lng,e.pos.lat]}});
+    const el=$('ebTxt');if(el)el.textContent=`≈ ${minTxt(e.sec)} ถึง${legStart(T.R,T.l).name}`}}
+  map.getSource('eb').setData(FC(F))}
+setInterval(ebTick,2000)
 async function shareTrip(){const L=LIVE;const p=L&&L.pos||ME;const rm=L?remain(L):null;
   const text=L?`กำลังเดินทาง ${L.R.A.label} → ${L.R.B.label} ถึงประมาณ ${hm(now()+rm.min*60)}`+(p?`\nตำแหน่งตอนนี้: https://maps.google.com/?q=${p.lat.toFixed(6)},${p.lng.toFixed(6)}`:''):p?`ตำแหน่งของฉัน: https://maps.google.com/?q=${p.lat.toFixed(6)},${p.lng.toFixed(6)}`:'';
   if(!text){alertUser('ยังไม่มีตำแหน่ง กด "ใช้ตำแหน่งปัจจุบัน" ก่อน');return}
   try{if(navigator.share){await navigator.share({title:'Bkk-map',text});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(text);alertUser('คัดลอกข้อความแชร์แล้ว นำไปวางในแชตได้เลย')}catch(e){alertUser(text)}}
 // ---------- โปรไฟล์ ----------
+// ===== ติดตั้งเป็นแอป (PWA) =====
+let INSTALL_EVT=null;
+const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL_EVT=e;if(!$('t-prof').hidden)renderProfile()});
+window.addEventListener('appinstalled',()=>{INSTALL_EVT=null;if(!$('t-prof').hidden)renderProfile()});
+function appCard(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(ua)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,inApp=/Instagram|FBAN|FBAV|Line\//i.test(ua);
+  let body;
+  if(isStandalone())body='<p class="hint"><span class="pr-ok">ติดตั้งแล้ว</span> กำลังใช้งานในแอป BKK MAP</p>';
+  else if(INSTALL_EVT)body='<button class="go" id="appInst" type="button">ติดตั้งแอป BKK MAP</button>';
+  else if(inApp)body='<p class="hint">ตอนนี้เปิดอยู่ใน Instagram/LINE ให้กด ⋯ แล้วเลือกเปิดใน '+(ios?'Safari':'Chrome')+' ก่อน จึงจะติดตั้งแอปได้</p>';
+  else if(ios)body='<ol class="hint" style="margin:6px 0 0;padding-left:20px"><li>กดปุ่มแชร์ <b>⬆︎</b> ของ Safari</li><li>เลือก <b>เพิ่มไปยังหน้าจอโฮม</b> (Add to Home Screen)</li><li>กด <b>เพิ่ม</b> จะได้ไอคอน BKK MAP บนหน้าจอ</li></ol>';
+  else body='<p class="hint">เปิดเมนู ⋮ ของเบราว์เซอร์ แล้วเลือก <b>ติดตั้งแอป</b> หรือ <b>เพิ่มลงในหน้าจอหลัก</b></p>';
+  return `<div class="pr-card pr-app"><div class="pr-row"><img src="icon-192.png" alt="" width="44" height="44" class="pr-appic"><span class="pr-tx"><b>แอป BKK MAP</b><small>ติดตั้งลงมือถือ เปิดเต็มจอ และเปิดได้แม้เน็ตหลุด</small></span></div><div class="pr-appb">${body}</div><p class="pr-foot" style="margin:0;padding:0 14px 12px">คนขับใช้ <a href="driver.html">หน้าคนขับ</a> แยก ติดตั้งเป็นอีกแอปได้</p></div>`}
+document.addEventListener('click',async e=>{if(e.target&&e.target.id==='appInst'&&INSTALL_EVT){const ev=INSTALL_EVT;INSTALL_EVT=null;ev.prompt();try{await ev.userChoice}catch(_){}renderProfile()}});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+// เปิดจากทางลัด "เรียกรถ" ของไอคอนแอป
+if(location.hash==='#ride')setTimeout(()=>{try{showTab('ride')}catch(e){}},300);
+// ===== หน้าโปรไฟล์ =====
+// ไอคอนเส้น (stroke) ชุดเดียวกันทั้งหน้า แทนอีโมจิ ให้ดูเป็นระบบเดียวกัน
+const PIC=(d,c)=>`<svg class="pr-ic${c?' '+c:''}" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const PI={home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',work:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/>',
+  star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',route:'<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/>',
+  lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  sound:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+  share:'<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.9l7.6-4.4M8.2 13.1l7.6 4.4"/>',
+  pin:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',nav:'<path d="M12 3l7 18-7-4-7 4z"/>',
+  phoneapp:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',wallet:'<rect x="3" y="6" width="18" height="14" rx="2.5"/><path d="M16 13h2"/><path d="M3 10h18"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',chev:'<path d="M9 6l6 6-6 6"/>'};
+const prSec=(t,extra='')=>`<div class="pr-sh"><h3>${t}</h3>${extra}</div>`;
 function renderProfile(){const box=$('t-prof');if(!box||box.hidden)return;const P=places(),H=LS.get('bkk-hist',[]);
-  const pl=(k,t)=>`<div class="pf"><b>${t}</b><span>${P[k]?esc(P[k].label)+' · '+P[k].lat.toFixed(4)+', '+P[k].lng.toFixed(4):'ยังไม่ได้ตั้ง'}</span><div class="acts"><button data-set="${k}" data-src="me">ตั้งจากตำแหน่งปัจจุบัน</button><button data-set="${k}" data-src="B">ตั้งจากช่องปลายทาง</button></div></div>`;
-  box.innerHTML=`<div class="card"><h2>สถานที่ของฉัน</h2><p class="hint">เก็บไว้ในเครื่องนี้เท่านั้น ยังไม่มีระบบบัญชีผู้ใช้</p>${pl('home','🏠 บ้าน')}${pl('work','💼 ที่ทำงาน')}
-      <div class="ft">สถานที่โปรด</div>${P.fav.length?P.fav.map((f,i)=>`<div class="pfr"><span>⭐ ${esc(f.label)}</span><button data-go="${i}">ไปที่นี่</button><button data-del="${i}" aria-label="ลบ">✕</button></div>`).join(''):'<p class="hint">ยังไม่มี เพิ่มได้จากช่องปลายทาง</p>'}
-      <button class="clear" id="pfAdd">⭐ เพิ่มปลายทางตอนนี้เป็นสถานที่โปรด</button><p class="hint" id="pfMsg"></p></div>
-    <div class="card"><h2>ประวัติการเดินทาง</h2>${H.length?H.map((h,i)=>`<div class="pfr"><span>${esc(h.A.label)} → ${esc(h.B.label)}<small>${new Date(h.t).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})}</small></span><button data-again="${i}">เดินทางซ้ำ</button></div>`).join('')+'<button class="clear" id="hClr">ล้างประวัติ</button>':'<p class="hint">ยังไม่มีประวัติ จะบันทึกเมื่อกด "เริ่มเดินทาง"</p>'}</div>
-    <div class="card"><h2>การแจ้งเตือน</h2><label class="sw"><input type="checkbox" id="snd" ${LS.get('bkk-sound',true)?'checked':''}> เสียงเตือนเมื่อใกล้ถึงป้ายและเมื่อต้องเปลี่ยนรถ</label>
-      <button class="clear" id="ntf">${window.Notification?(Notification.permission==='granted'?'อนุญาตการแจ้งเตือนแล้ว':'อนุญาตการแจ้งเตือนของเบราว์เซอร์'):'เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน (ใช้เสียงและข้อความบนจอแทน)'}</button></div>
-    <div class="card sos"><h2>ความปลอดภัย</h2><p class="hint">กดเพื่อโทรออกทันที</p><div class="sosg">
-      <a href="tel:191">🚓 ตำรวจ 191</a><a href="tel:1669">🚑 เจ็บป่วยฉุกเฉิน 1669</a><a href="tel:199">🚒 ดับเพลิง 199</a><a href="tel:1155">ตำรวจท่องเที่ยว 1155</a><a href="tel:1584">ร้องเรียนรถสาธารณะ 1584</a></div>
-      <button class="clear" id="shr">📍 แชร์ตำแหน่ง / การเดินทางให้ครอบครัวหรือเพื่อน</button></div>
-    <div class="card"><h2>บัญชีและ Wallet</h2><p class="hint"><span class="ds none">ยังไม่เปิด</span> การสมัครสมาชิก การชำระเงิน Wallet และคะแนนสะสม ต้องมีเซิร์ฟเวอร์ ระบบยืนยันตัวตน และ Payment Gateway ที่ได้รับอนุญาต จึงยังไม่เปิดใช้งาน และไม่มีการเก็บข้อมูลบัตรใดๆ</p></div>`;
+  const tm=t=>new Date(t).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const place=(k,icon,t)=>{const v=P[k];return `<div class="pr-row${v?'':' pr-empty'}"><span class="pr-av">${PIC(PI[icon])}</span><span class="pr-tx"><b>${t}</b><small>${v?esc(v.label):'ยังไม่ได้ตั้ง'}</small>
+      <span class="pr-chips"><button type="button" data-set="${k}" data-src="me">${PIC(PI.nav,'sm')}ใช้ตำแหน่งปัจจุบัน</button><button type="button" data-set="${k}" data-src="B">${PIC(PI.pin,'sm')}ใช้ปลายทางที่ค้นหา</button></span></span>
+      ${v?`<button type="button" class="pr-x" data-edit aria-label="เปลี่ยน${t}" title="เปลี่ยน">${PIC('<path d="M4 20h4L19 9l-4-4L4 16z"/>','sm')}</button><button type="button" class="pr-go" data-gohome="${k}" aria-label="ไป${t}">ไป</button>`:''}</div>`};
+  const favs=P.fav.length?P.fav.map((f,i)=>`<div class="pr-row"><span class="pr-av">${PIC(PI.star)}</span><span class="pr-tx"><b>${esc(f.label)}</b></span>
+      <button type="button" class="pr-go" data-go="${i}">ไป</button><button type="button" class="pr-x" data-del="${i}" aria-label="ลบ ${esc(f.label)}">${PIC(PI.x,'sm')}</button></div>`).join(''):'';
+  const hist=H.length?H.slice(0,8).map((h,i)=>`<div class="pr-row"><span class="pr-av">${PIC(PI.route)}</span><span class="pr-tx"><b>${esc(h.A.label)} → ${esc(h.B.label)}</b><small>${tm(h.t)}</small></span>
+      <button type="button" class="pr-go" data-again="${i}">ไปอีกครั้ง</button></div>`).join(''):`<div class="pr-none">${PIC(PI.route)}<span>ยังไม่มีประวัติ จะบันทึกเมื่อกด "เริ่มเดินทาง"</span></div>`;
+  const perm=window.Notification?Notification.permission:'na';
+  const sos=[['191','ตำรวจ','เหตุด่วนเหตุร้าย'],['1669','เจ็บป่วยฉุกเฉิน','รถพยาบาล'],['199','ดับเพลิง','ไฟไหม้ กู้ภัย'],['1155','ตำรวจท่องเที่ยว','นักท่องเที่ยว'],['1584','ร้องเรียนรถสาธารณะ','กรมการขนส่งทางบก']];
+  box.innerHTML=`<div class="pr">
+    <div class="pr-hero"><span class="pr-logo">${PIC(PI.lock)}</span><span><b>ข้อมูลของคุณอยู่ในเครื่องนี้</b><small>สถานที่ ประวัติ และการตั้งค่าเก็บไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ได้ส่งขึ้นเซิร์ฟเวอร์ และยังไม่มีระบบบัญชีผู้ใช้</small></span></div>
+    ${appCard()}
+    ${prSec('สถานที่ของฉัน')}<div class="pr-card">${place('home','home','บ้าน')}${place('work','work','ที่ทำงาน')}</div>
+    ${prSec('สถานที่โปรด',`<button type="button" class="pr-link" id="pfAdd">${PIC(PI.plus,'sm')}เพิ่มปลายทางที่ค้นหา</button>`)}
+    <div class="pr-card">${favs||`<div class="pr-none">${PIC(PI.star)}<span>ยังไม่มี ค้นหาปลายทางที่หน้า Home แล้วกด "เพิ่มปลายทางที่ค้นหา"</span></div>`}</div><p class="pr-msg" id="pfMsg" role="status"></p>
+    ${prSec('ประวัติการเดินทาง',H.length?'<button type="button" class="pr-link" id="hClr">ล้างประวัติ</button>':'')}<div class="pr-card">${hist}</div>
+    ${prSec('การแจ้งเตือน')}<div class="pr-card">
+      <label class="pr-row pr-tg"><span class="pr-av">${PIC(PI.sound)}</span><span class="pr-tx"><b>เสียงเตือนระหว่างเดินทาง</b><small>เมื่อใกล้ถึงป้ายและเมื่อต้องเปลี่ยนรถ</small></span><input type="checkbox" role="switch" id="snd" ${LS.get('bkk-sound',true)?'checked':''}><i aria-hidden="true"></i></label>
+      <div class="pr-row"><span class="pr-av">${PIC(PI.bell)}</span><span class="pr-tx"><b>การแจ้งเตือนของเบราว์เซอร์</b><small>${perm==='granted'?'อนุญาตแล้ว':perm==='denied'?'ถูกปิดไว้ เปิดได้ที่การตั้งค่าเว็บไซต์ของเบราว์เซอร์':perm==='na'?'เบราว์เซอร์นี้ไม่รองรับ ใช้เสียงและข้อความบนจอแทน':'ยังไม่ได้อนุญาต'}</small></span>
+        ${perm==='default'?'<button type="button" class="pr-go" id="ntf">อนุญาต</button>':perm==='granted'?'<span class="pr-ok">เปิดอยู่</span>':''}</div></div>
+    ${prSec('ความปลอดภัย')}<div class="pr-card">
+      ${sos.map(([n,t,d])=>`<a class="pr-row pr-sos" href="tel:${n}"><span class="pr-av">${PIC(PI.phone)}</span><span class="pr-tx"><b>${t}</b><small>${d}</small></span><span class="pr-num">${n}</span></a>`).join('')}
+      <button type="button" class="pr-row pr-btnrow" id="shr"><span class="pr-av">${PIC(PI.share)}</span><span class="pr-tx"><b>แชร์ตำแหน่งให้คนที่ไว้ใจ</b><small>ส่งตำแหน่งหรือการเดินทางตอนนี้ให้ครอบครัวหรือเพื่อน</small></span>${PIC(PI.chev,'sm')}</button></div>
+    <p class="pr-foot">กดหมายเลขเพื่อโทรออกจากโทรศัพท์ของคุณ</p>
+    ${prSec('บัญชีและการชำระเงิน')}<div class="pr-card"><div class="pr-row"><span class="pr-av">${PIC(PI.wallet)}</span><span class="pr-tx"><b>บัญชี · Wallet · คะแนนสะสม</b><small>ยังไม่เปิดใช้ ต้องมีระบบยืนยันตัวตนและ Payment Gateway ที่ได้รับอนุญาตก่อน ระบบนี้ไม่เก็บข้อมูลบัตรใดๆ</small></span><span class="ds none">ยังไม่เปิด</span></div></div>
+  </div>`;
   const msg=t=>{$('pfMsg').textContent=t};
   box.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const k=b.dataset.set,name=k==='home'?'บ้าน':'ที่ทำงาน';
-    if(b.dataset.src==='B'){const p=resolvePlace($('fB').value);if(!p){msg('ช่องปลายทางยังว่างหรือไม่พบสถานที่');return}savePlace(k,p,p.label)}
-    else navigator.geolocation?navigator.geolocation.getCurrentPosition(q=>savePlace(k,{lat:q.coords.latitude,lng:q.coords.longitude},name),()=>msg('หาตำแหน่งไม่สำเร็จ')):msg('อุปกรณ์นี้ไม่รองรับการระบุตำแหน่ง')});
+    if(b.dataset.src==='B'){const p=resolvePlace($('fB').value);if(!p){msg('ค้นหาปลายทางที่หน้า Home ก่อน แล้วกลับมากดอีกครั้ง');return}savePlace(k,p,p.label)}
+    else navigator.geolocation?(msg('กำลังหาตำแหน่ง…'),navigator.geolocation.getCurrentPosition(q=>savePlace(k,{lat:q.coords.latitude,lng:q.coords.longitude},name),()=>msg('หาตำแหน่งไม่สำเร็จ ตรวจว่าอนุญาตให้ใช้ตำแหน่งแล้ว'))):msg('อุปกรณ์นี้ไม่รองรับการระบุตำแหน่ง')});
+  box.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>b.closest('.pr-row').classList.toggle('pr-edit'));
+  box.querySelectorAll('[data-gohome]').forEach(b=>b.onclick=()=>{$('fB').value=places()[b.dataset.gohome].label;showTab('home');if($('fA').value)jgo()});
   box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const P2=places();P2.fav.splice(+b.dataset.del,1);LS.set('bkk-places',P2);renderQuick();renderProfile()});
   box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{$('fB').value=places().fav[+b.dataset.go].label;showTab('home');if($('fA').value)jgo()});
   box.querySelectorAll('[data-again]').forEach(b=>b.onclick=()=>{const h=H[+b.dataset.again];HPL[h.A.label]=h.A;HPL[h.B.label]=h.B;$('fA').value=h.A.label;$('fB').value=h.B.label;showTab('home');jgo()});
-  $('pfAdd').onclick=()=>{const p=resolvePlace($('fB').value);if(!p){msg('ช่องปลายทางยังว่างหรือไม่พบสถานที่');return}savePlace('fav',p,p.label);msg('เพิ่มแล้ว')};
-  const hc=$('hClr');if(hc)hc.onclick=()=>{LS.set('bkk-hist',[]);renderQuick();renderProfile()};
+  $('pfAdd').onclick=()=>{const p=resolvePlace($('fB').value);if(!p){msg('ค้นหาปลายทางที่หน้า Home ก่อน แล้วกลับมากดอีกครั้ง');return}savePlace('fav',p,p.label);msg('เพิ่ม "'+p.label+'" แล้ว')};
+  const hc=$('hClr');if(hc)hc.onclick=()=>{if(!confirm('ล้างประวัติการเดินทางทั้งหมด?'))return;LS.set('bkk-hist',[]);renderQuick();renderProfile()};
   $('snd').onchange=e=>LS.set('bkk-sound',e.target.checked);
-  $('ntf').onclick=()=>{try{window.Notification&&Notification.requestPermission().then(()=>renderProfile())}catch(e){}};
+  const nb=$('ntf');if(nb)nb.onclick=()=>{try{Notification.requestPermission().then(()=>renderProfile())}catch(e){}};
   $('shr').onclick=()=>{if(!LIVE&&!ME&&navigator.geolocation)navigator.geolocation.getCurrentPosition(q=>{ME={lat:q.coords.latitude,lng:q.coords.longitude};shareTrip()},()=>alertUser('หาตำแหน่งไม่สำเร็จ'));else shareTrip()}}
 // ---------- Ride: ประเมินค่าแท็กซี่มิเตอร์ (ประกาศกระทรวงคมนาคม 2566) ----------
 
@@ -1589,9 +1818,11 @@ function rideDrawRoute(rt,A,B,fit){if(!map||!map.getSource('rd'))return;RIDEMK.f
   if(fit){const bb=new mapboxgl.LngLatBounds();bb.extend([A.lng,A.lat]);bb.extend([B.lng,B.lat]);if(rt)rt.geometry.coordinates.forEach(x=>bb.extend(x));map.fitBounds(bb,{padding:fitPad(60),maxZoom:16,duration:600})}}
 async function rideRoute(A,B){const r=await fetch(`https://api.mapbox.com/directions/v5/mapbox/driving-traffic/${A.lng},${A.lat};${B.lng},${B.lat}?overview=full&geometries=geojson&annotations=congestion&access_token=${CONFIG.TOKEN}`);
   if(!r.ok)throw new Error('route');const j=await r.json(),rt=j.routes&&j.routes[0];if(!rt)throw new Error('route');return rt}
-async function rideQuote(){if(RACT)return;const A=resolvePlace($('fA').value),B=resolvePlace($('fB').value);
-  if(!A||!B){RQ=null;renderRide();return}
-  if(RQ&&RQ.A.lat===A.lat&&RQ.A.lng===A.lng&&RQ.B.lat===B.lat&&RQ.B.lng===B.lng){renderRide();rideDrawRoute(RQ.rt,A,B,true);rideWatchNear();return}
+async function rideQuote(){if(RACT)return;const va=$('fA').value.trim(),vb=$('fB').value.trim();let A=resolvePlace(va),B=resolvePlace(vb);
+  // ชื่อสถานที่ทั่วไป (เช่น MBK) ที่ยังไม่อยู่ในรายการ: ค้นหาตำแหน่งก่อน เหมือนหน้า Home
+  if((!A&&va)||(!B&&vb)){RQ={loading:true,veh:RQ&&RQ.veh||'bike',A:A||{},B:B||{}};renderRide();if(!A&&va)A=await geoPlace(va);if(!B&&vb)B=await geoPlace(vb);if(RACT||!RIN)return}
+  if(!A||!B){RQ=va&&vb?{nf:!A?va:vb,veh:RQ&&RQ.veh||'bike'}:null;renderRide();return}
+  if(RQ&&RQ.rt&&RQ.A.lat===A.lat&&RQ.A.lng===A.lng&&RQ.B.lat===B.lat&&RQ.B.lng===B.lng){renderRide();rideDrawRoute(RQ.rt,A,B,true);rideWatchNear();return}
   RQ={A,B,loading:true,veh:RQ&&RQ.veh||'bike'};renderRide();
   try{const rt=await rideRoute(A,B);RQ={A,B,rt,km:rt.distance/1000,min:rt.duration/60,veh:RQ.veh};if(!RIN||RACT)return;rideDrawRoute(rt,A,B,true);renderRide();rideWatchNear()}
   catch(e){RQ={A,B,err:1,veh:RQ.veh};renderRide()}}
@@ -1608,6 +1839,7 @@ function renderRide(){const out=$('rdOut');if(!out)return;
   const prof=`<div class="rdf"><label>ชื่อที่คนขับจะเห็น<input id="rdName" autocomplete="name" value="${esc(P.name)}" placeholder="เช่น มิ้นท์"></label>
     <label>เบอร์โทร (ให้คนขับติดต่อหลังรับงาน)<input id="rdPhone" type="tel" inputmode="tel" autocomplete="tel" value="${esc(P.phone)}" placeholder="08xxxxxxxx"></label></div>`;
   if(!RQ){out.innerHTML=`<p class="hint">ใส่ต้นทาง (จุดรับ) และปลายทางที่หน้า Home ก่อน แล้วกลับมาที่แท็บนี้</p><button class="go" type="button" onclick="showTab('home')">ไปใส่ต้นทาง-ปลายทาง</button>`;return}
+  if(RQ.nf){out.innerHTML=`<p class="hint err">ไม่พบสถานที่ "${esc(RQ.nf)}" ลองพิมพ์ให้ชัดขึ้นหรือเลือกจากรายการที่หน้า Home</p><button class="go" type="button" onclick="showTab('home')">แก้ต้นทาง-ปลายทาง</button>`;return}
   if(RQ.loading){out.innerHTML='<div class="rdst"><div class="rdspin"></div><span>กำลังคำนวณเส้นทางและราคา…</span></div>';return}
   if(RQ.err){out.innerHTML='<p class="hint">คำนวณเส้นทางไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่</p><button class="go" type="button" id="rdRetry">ลองใหม่</button>';$('rdRetry').onclick=()=>{RQ=null;rideQuote()};return}
   const near=RQ.near||[],nb=near.length;
@@ -1668,7 +1900,7 @@ function confirmBox(t){try{return window.confirm(t)}catch(e){return true}}
 function alertMsg(t){const m=$('rdOut');if(m)m.insertAdjacentHTML('beforeend',`<p class="hint" role="alert">${esc(t)}</p>`)}
 
 document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));window.showTab=showTab;
-$('tkGo').onclick=ticketFares;rideBoot();renderQuick();
+$('tkGo').onclick=ticketFares;rideBoot();renderQuick();lbWatch();
 // ===== Bottom sheet (มือถือ/แท็บเล็ต) =====
 const MQ=window.matchMedia('(max-width:860px)');let SNAP='peek';
 function navH(){const n=$('nav');return n?n.offsetHeight:68}
@@ -1705,12 +1937,16 @@ function bindBack(el){el.querySelectorAll('[data-back]').forEach(b=>b.onclick=()
 function putMe(){if(!map||!ME)return;const e=document.createElement('div');e.className='me';if(locateMe.mk)locateMe.mk.remove();locateMe.mk=new mapboxgl.Marker({element:e}).setLngLat([ME.lng,ME.lat]).addTo(map)}
 function centerMe(){if(!navigator.geolocation){toastMsg('อุปกรณ์นี้ไม่รองรับการระบุตำแหน่ง');return}
   navigator.geolocation.getCurrentPosition(p=>{ME={lat:p.coords.latitude,lng:p.coords.longitude};putMe();map.easeTo({center:[ME.lng,ME.lat],zoom:Math.max(map.getZoom(),15),offset:MQ.matches&&window.innerWidth<600?[0,-Math.round((sheetH(SNAP)+navH())/2)]:[0,0]})},
-    e=>toastMsg(e.code===1?'ไม่ได้รับอนุญาตให้ใช้ตำแหน่ง เปิดได้ที่ การตั้งค่า > Safari > ตำแหน่ง':'หาตำแหน่งไม่สำเร็จ ลองใหม่อีกครั้ง'),{enableHighAccuracy:true,timeout:15000})}
+    e=>toastMsg(e.code===1?locDenied():'หาตำแหน่งไม่สำเร็จ ลองใหม่อีกครั้ง'),{enableHighAccuracy:true,timeout:15000})}
 // ===== ค้นหาสถานที่ (Mapbox Geocoding) และเลขสาย =====
 async function geocode(v,limit){const u=`https://api.mapbox.com/search/searchbox/v1/forward?q=${encodeURIComponent(v)}&country=th&language=th&limit=${limit||1}&proximity=100.5341,13.7456${limit?'&auto_complete=true':''}&access_token=${CONFIG.TOKEN}`;
   const r=await fetch(u);if(!r.ok)throw new Error('geo '+r.status);const j=await r.json();
   return(j.features||[]).map(f=>{const p=f.properties||{},c=f.geometry.coordinates;const label=[p.name,p.place_formatted].filter(Boolean).join(', ')||p.full_address||v;return{lat:c[1],lng:c[0],label}})}
-async function geoPlace(v){if(HPL[v])return HPL[v];try{const f=(await geocode(v))[0];if(!f)return null;return HPL[v]={lat:f.lat,lng:f.lng,label:v}}catch(e){return null}}
+// ชื่อที่ได้ต้องมีส่วนที่ตรงกับคำที่พิมพ์ (ไม่งั้นคำมั่วๆ จะถูกจับคู่กับสถานที่ไม่เกี่ยวข้อง)
+function nameMatch(q,name){const a=q.toLowerCase().replace(/\s+/g,''),b=String(name||'').toLowerCase().replace(/\s+/g,'');if(!a||!b)return false;if(b.includes(a)||a.includes(b))return true;
+  let best=0;for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++){let k=0;while(a[i+k]&&a[i+k]===b[j+k])k++;if(k>best)best=k}
+  return best>=Math.max(3,Math.ceil(Math.min(a.length,b.length)*.6))}
+async function geoPlace(v){if(HPL[v])return HPL[v];try{const f=(await geocode(v))[0];if(!f||!nameMatch(v,f.label.split(',')[0]))return null;return HPL[v]={lat:f.lat,lng:f.lng,label:v}}catch(e){return null}}
 function geoSuggest(inp){clearTimeout(geoSuggest.t);const v=inp.value.trim();if(v.length<2||resolvePlace(v))return;
   geoSuggest.t=setTimeout(async()=>{try{const L=await geocode(v,5),dl=$('dl');dl.querySelectorAll('.geo').forEach(o=>o.remove());
     L.forEach(f=>{HPL[f.label]={lat:f.lat,lng:f.lng,label:f.label};const o=document.createElement('option');o.value=f.label;o.className='geo';dl.prepend(o)})}catch(e){}},350)}
@@ -1726,7 +1962,7 @@ $('bell').onclick=()=>showTab('notif');$('profBtn').onclick=()=>showTab('prof');
 ['fA','fB'].forEach(id=>$(id).addEventListener('input',e=>geoSuggest(e.target)));
 
 setInterval(()=>{if(LIVE&&!$('t-live').hidden)renderLive()},5000);
-window.initMap=init;window.bkkDebug={get map(){return map},get lines(){return XSEL}};
+window.initMap=init;window.bkkDebug={get map(){return map},get lines(){return XSEL},get live(){return LIVE},get BS(){return BS},rideA,stopLive,stopSheet,estArr};
 
 }
 </script>

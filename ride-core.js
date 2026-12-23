@@ -153,7 +153,30 @@
     return ready().then(function () { patch.updatedAt = Date.now(); return S.fs.updateDoc(rideRef(id), patch) });
   }
 
+  // ---------- ตำแหน่งรถเมล์จริงจากผู้โดยสารที่แชร์ ----------
+  // เก็บเฉพาะพิกัดรถ สาย และทิศ ไม่มีชื่อหรือเบอร์ เอกสารผูกกับบัญชีนิรนามของเครื่อง (ส่งได้คนละ 1 จุด)
+  function shareBus(b) {
+    return ready().then(function () {
+      b.updatedAt = Date.now();
+      return S.fs.setDoc(S.fs.doc(S.db, 'buses', S.uid), b);
+    });
+  }
+  function stopBus() {
+    if (!S) return Promise.resolve();
+    return S.fs.deleteDoc(S.fs.doc(S.db, 'buses', S.uid));
+  }
+  function watchBuses(cb, err) {
+    var un = null, stop = false;
+    ready().then(function () {
+      if (stop) return;
+      var q = S.fs.query(S.fs.collection(S.db, 'buses'), S.fs.where('updatedAt', '>', Date.now() - 120000));
+      un = S.fs.onSnapshot(q, function (qs) { var a = []; qs.forEach(function (s) { var d = snapData(s); if (d && typeof d.lat === 'number') a.push(d) }); cb(a) }, err);
+    }).catch(err || function () { });
+    return function () { stop = true; if (un) un() };
+  }
+
   window.BKKRide = {
+    shareBus: shareBus, stopBus: stopBus, watchBuses: watchBuses,
     VEH: VEH, fare: fare, fareText: fareText, ppCheck: ppCheck, ppPayload: ppPayload, qrSvg: qrSvg,
     lsGet: lsGet, lsSet: lsSet, phoneOk: phoneOk, configured: configured, ready: ready,
     uid: function () { return S && S.uid },

@@ -3,8 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#15181d">
+<meta name="theme-color" content="#168A3D">
 <title>BKK MAP Ride · คนขับ</title>
+<link rel="manifest" href="driver.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BKK คนขับ">
+<link rel="apple-touch-icon" href="driver-apple.png">
+<link rel="icon" type="image/png" sizes="192x192" href="driver-192.png">
 <link href="https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.css" rel="stylesheet">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap">
 <style>
@@ -162,6 +168,8 @@ function renderAct(o,msg){const r=ACT.r;if(!r){o.innerHTML=msg+'<div class="card
   on('s1',()=>step({status:'arrived',arrivedAt:Date.now()}));on('s2',()=>step({status:'ontrip',startAt:Date.now()}));
   on('s3',()=>step({status:'dropped',dropAt:Date.now()},'ถึงปลายทางแล้วใช่ไหม?'));on('s4',()=>step({status:'paid',paidAt:Date.now()},'ยืนยันว่าได้รับเงิน '+r.fare+' บาทแล้ว?'));
   on('cc',()=>step({status:'cancelled',cancelBy:'driver'},'ยกเลิกงานนี้? ผู้โดยสารจะต้องเรียกใหม่'));on('ok',()=>endAct())}
+// ---------- ติดตั้งเป็นแอป ----------
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 // ---------- เริ่ม ----------
 render();
 if(RB.configured()){const a=RB.lsGet(AKEY,null);RB.ready().then(()=>{if(a)watchAct(a)}).catch(e=>{MSG=errText(e);render()});if(a&&PROF){ONLINE=true;startGeo();wake(true)}}

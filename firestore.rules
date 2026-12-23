@@ -15,6 +15,18 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ตำแหน่งรถเมล์จริงที่ผู้โดยสารแชร์ระหว่างนั่งอยู่บนรถ (มีแค่พิกัด สาย ทิศ ไม่มีข้อมูลส่วนตัว)
+    match /buses/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['pk', 'ref', 'to', 'lat', 'lng', 'hd', 'updatedAt'])
+        && request.resource.data.lat is number && request.resource.data.lat > 5 && request.resource.data.lat < 21
+        && request.resource.data.lng is number && request.resource.data.lng > 97 && request.resource.data.lng < 106
+        && request.resource.data.pk is string && request.resource.data.pk.size() < 200
+        && request.resource.data.updatedAt is number;
+      allow delete: if signedIn() && me() == uid;
+    }
+
     // ใบงานเรียกรถ
     match /rides/{id} {
       allow read: if signedIn() && (

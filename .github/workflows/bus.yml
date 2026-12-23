@@ -20,6 +20,7 @@ jobs:
           cat > /tmp/build_bus.py <<'PY'
           # สร้างไฟล์ข้อมูลรถเมล์/เรือ สำหรับ Bkk-map จาก OpenStreetMap (ODbL)
           # ใช้กับ GitHub Actions: ได้โฟลเดอร์ bus/ (index.json, stops.json, r/<n>.json)
+          from collections import defaultdict
           import json, math, os, re, sys, time, urllib.parse, urllib.request
 
           EPS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter',
@@ -271,6 +272,32 @@ jobs:
               return out
 
 
+          def dedupe_shared(Q, QP, lines):
+              """ป้ายเดียวกันที่อยู่ทั้งขาไปและขากลับของสายเดียวกัน (ไม่ใช่ต้น/ปลายสาย) แปลว่ามันอยู่ฝั่งเดียวของถนน
+              ให้อยู่เฉพาะทิศที่ป้ายอยู่ฝั่งซ้ายชัดกว่า (ไทยชิดซ้าย) แล้วเอาออกจากอีกทิศ
+              เช่น 50 ขาลงใต้ เดิมมี "มาบุญครอง" (ฝั่ง MBK) ซึ่งเป็นป้ายของขาขึ้น ขาลงใต้ต้องลงที่ "โอสถศาลา" ฝั่งตรงข้าม"""
+              if len(Q) < 2: return
+              geo = [[(lines[k] if k >= 0 else lines[-k - 1][::-1]) for k in qp] for qp in QP]
+              where = defaultdict(list)
+              for pi, q in enumerate(Q):
+                  for j, sid in enumerate(q):
+                      if 0 < j < len(q) - 1: where[sid].append(pi)
+              drop = defaultdict(set)
+              for sid, ps in where.items():
+                  if len(set(ps)) < 2: continue
+                  sides = {}
+                  for pi in set(ps):
+                      r = side_of(geo[pi], STOPS[sid])
+                      if r and r[0] < 60: sides[pi] = r[1]
+                  if len(sides) < 2: continue
+                  best = max(sides, key=sides.get)
+                  if sides[best] < 6: continue
+                  for pi, sv in sides.items():
+                      if pi != best and sv < sides[best] - 10: drop[pi].add(sid)
+              for pi, ds in drop.items():
+                  Q[pi][:] = [x for j, x in enumerate(Q[pi]) if x not in ds or j in (0, len(Q[pi]) - 1)]
+
+
           def main():
               # ป้ายรถเมล์ทุกป้ายในประเทศไทยที่มีใน OpenStreetMap (รวมป้ายที่ไม่ได้ผูกกับสาย)
               sel = '(node["highway"="bus_stop"]{a};node["public_transport"="platform"]["bus"="yes"]{a};node["amenity"="bus_station"]{a};);out;'
@@ -368,6 +395,7 @@ jobs:
                   D['q'], qp = [], []
                   for p, li, rv in pats:
                       if p not in D['q']: D['q'].append(p); qp.append([-k - 1 for k in li[::-1]] if rv else li)
+                  dedupe_shared(D['q'], qp, lines)
                   have = {(round(a, 4), round(b, 4)) for a, b, _ in D['stops']}
                   for sq in D['q']:
                       for i in sq:
