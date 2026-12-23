@@ -816,7 +816,7 @@ function tick(){
 
 // ===== รถเมล์ / เรือ จาก OpenStreetMap =====
 const XC=['#0f766e','#d97706','#7c3aed','#db2777','#2563eb','#65a30d','#b45309','#0891b2'];
-const MODES={rail:true,bus:false,boat:false,van:false,song:false};
+const MODES={rail:true,bus:true,boat:false,van:false,song:false}; // รถเมล์เปิดตั้งแต่แรก: ค้นหาก่อนแผนที่โหลดเสร็จก็ได้เส้นทางรถเมล์
 const MODE_N={rail:'รถไฟฟ้า',bus:'รถเมล์',boat:'เรือ',van:'รถตู้',song:'สองแถว'};
 const XM=['bus','boat','van','song'];
 const modeOf=t=>{const nm=(t.name||'')+' '+(t['name:th']||'')+' '+(t.ref||'');return t.route==='ferry'?'boat':t.route==='share_taxi'||/สองแถว|songthaew/i.test(nm)?'song':t.route==='minibus'||/รถตู้|\bvan\b/i.test(nm)?'van':'bus'};
@@ -1005,6 +1005,7 @@ function addXLayers(){
   lbDraw();
   drawX()}
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(MODES[m]&&!Object.keys(MODES).some(k=>k!==m&&MODES[k])){toastMsg('เลือกไว้อย่างน้อย 1 ประเภท');return}xNote('');setMode(m,!MODES[m])});
+document.querySelectorAll('[data-m]').forEach(b=>{b.classList.toggle('on',!!MODES[b.dataset.m]);b.setAttribute('aria-pressed',!!MODES[b.dataset.m])});
 $('xq').oninput=e=>{xQ=e.target.value;renderBrowse()};
 $('bGo').onclick=()=>busSearch();['A','B'].forEach(w=>$('b'+w).oninput=()=>{BSEL[w]=null});
 
@@ -1431,7 +1432,7 @@ async function drawRide(R,j){if(!map||!map.getSource('jr'))return;const F=[];
     if(!g)g=legGeom(R,l);const ft={type:'Feature',properties:{c:legCol(l),o:l.p.mode==='rail'?0:1},geometry:{type:'LineString',coordinates:g}};F.push(ft);
     // รถเมล์: ขอเส้นทางตามถนนจริงผ่านป้ายตามลำดับ โดยให้ทุกป้ายอยู่ฝั่งขอบทางของทิศที่รถวิ่ง (curb)
     // ได้เส้นบนช่องทางที่ถูกฝั่ง ถ้าขอไม่ได้หรือเส้นอ้อมผิดปกติ ใช้เส้นจากข้อมูลเดิม
-    if(l.p.mode==='bus'||l.p.mode==='van'||l.p.mode==='song')roadGeom(R,l,g).then(rg=>{if(!rg||SHOWNJ!==j)return;ft.geometry.coordinates=rg;ft.properties.o=0;map.getSource('jr').setData(FC(F))})}
+    if(l.p.mode==='bus'||l.p.mode==='van'||l.p.mode==='song')roadGeom(R,l,g).then(rg=>{if(!rg||SHOWNJ!==j)return;ft.geometry.coordinates=rg;ft.properties.o=.6;map.getSource('jr').setData(FC(F))})}
   if(SHOWNJ===j)map.getSource('jr').setData(FC(F))}
 const ROADC=new Map();
 function roadGeom(R,l,fallback){const ids=l.p.stops.slice(l.bi,l.ai+1);
@@ -1464,7 +1465,10 @@ async function jgo(){
   if(!va){fail('ใส่ต้นทาง หรือแตะ ◎ เพื่อใช้ตำแหน่งปัจจุบัน');$('fA').focus();return}
   if(va==='ตำแหน่งปัจจุบัน'&&!ME){fail('ยังไม่ได้ตำแหน่งปัจจุบัน แตะ ◎ อีกครั้ง');return}
   let A=resolvePlace(va);
-  if(!A||!B){$('res').innerHTML='<p class="hint">กำลังค้นหาสถานที่…</p>';$('res').hidden=false;if(!A)A=await geoPlace(va);if(!B)B=await geoPlace(vb);$('res').hidden=true}
+  if(!A||!B){$('res').innerHTML='<p class="hint">กำลังค้นหาสถานที่…</p>';$('res').hidden=false;
+    // ข้อมูลป้ายยังโหลดไม่เสร็จ (กดค้นหาเร็วหลังเปิดแอป): รอแล้วลองหาชื่อป้ายอีกครั้งก่อนไปค้นในแผนที่
+    {await loadStops().catch(()=>null);if(!A)A=resolvePlace(va);if(!B)B=resolvePlace(vb)}  // ชื่อป้ายใช้เป็นชื่อสถานที่ได้เสมอ แม้ไม่ได้เลือกโหมดรถเมล์
+    if(!A)A=await geoPlace(va);if(!B)B=await geoPlace(vb);$('res').hidden=true}
   if(!A||!B){fail(`ไม่พบ${!A?'ต้นทาง':'ปลายทาง'} "${!A?va:vb}" ลองเลือกจากรายการ หรือพิมพ์ชื่อสถานที่ให้ชัดขึ้น`);return}
   if(dM(A,B)<50){err.textContent='ต้นทางกับปลายทางเป็นที่เดียวกัน';err.hidden=false;return}
   $('res').innerHTML='<p class="hint">กำลังคำนวณเส้นทาง…</p>';$('res').hidden=false;
@@ -1675,7 +1679,7 @@ function estArr(pk,mode,dist){const H=JWAIT[mode]*2*60,spd=JMPM[mode]/60;return(
 function estNext(R,l){if(!l||l.t!=='ride'||l.p.mode==='rail')return null;
   const spd=JMPM[l.p.mode]/60,cd=l.p.cd,st=l.p.stops,sec=estArr(patKey(l.p),l.p.mode,cd?cd[l.bi]:0);
   const at=(cd?cd[l.bi]:0)-sec*spd;
-  const path=ebPath(R,l);if(path&&cd&&cd[l.bi]>0){const q=alongPath(path,Math.max(0,at)/cd[l.bi]);return{sec,pre:at<0,...q}}
+  const path=ebPath(R,l);if(path&&cd&&cd[l.bi]>0){const q=alongPath(path,Math.max(0,at)/cd[l.bi]);q.pos=keepLeft(q.pos,q.a,q.b);return{sec,pre:at<0,...q}}
   let i=0;if(cd)while(i<st.length-2&&cd[i+1]<at)i++;
   const a=R.J.N[st[i]],b=R.J.N[st[i+1]]||a,f=cd&&at>0&&cd[i+1]>cd[i]?Math.min(1,(at-cd[i])/(cd[i+1]-cd[i])):0;
   return{sec,pre:at<0,a,b:b===a?R.J.N[st[Math.max(0,i-1)]]:b,pos:{lat:a.lat+(b.lat-a.lat)*f,lng:a.lng+(b.lng-a.lng)*f}}}
@@ -1687,6 +1691,11 @@ function ebPath(R,l){if(!l.bi)return null;const k=patKey(l.p)+'|'+l.bi,v=EBPATH.
   roadPts(pts,chord).then(async g=>{if(!g&&l.p.g){try{let rt=ROUTEC.get(l.p.g.key);if(!rt){rt=await loadRoute(l.p.g);ROUTEC.set(l.p.g.key,rt)}g=sliceRoute(rt.lines,pts[0],pts[pts.length-1])}catch(e){}}
     if(g&&g.length>1)EBPATH.set(k,g)}).catch(()=>{});
   return null}
+// เส้นทางจาก API บนถนนสองทางมักเป็นเส้นกลางถนน: เลื่อนรถไปทางซ้ายของทิศที่วิ่ง (ไทยขับชิดซ้าย) 3.5 ม. ≈ หนึ่งช่องจราจร
+// บนถนนที่แยกฝั่งไปกลับ เส้นอยู่กลางฝั่งของตัวเองอยู่แล้ว เลื่อนซ้ายไปหนึ่งช่องก็ยังอยู่ฝั่งเดิม
+const LANE_OFF=3.5;
+function keepLeft(p,a,b){const k=Math.cos(p.lat*Math.PI/180),ex=(b.lng-a.lng)*111320*k,ny=(b.lat-a.lat)*111320,L=Math.hypot(ex,ny);if(L<.5)return p;
+  const lx=-ny/L*LANE_OFF,ly=ex/L*LANE_OFF;return{lat:p.lat+ly/111320,lng:p.lng+lx/(111320*k)}}
 function alongPath(P,f){const c=[0];for(let i=1;i<P.length;i++)c.push(c[i-1]+dM({lng:P[i-1][0],lat:P[i-1][1]},{lng:P[i][0],lat:P[i][1]}));
   const T=c[c.length-1],at=d=>{d=Math.min(T,Math.max(0,d));let i=0;while(i<P.length-2&&c[i+1]<d)i++;const t=c[i+1]>c[i]?(d-c[i])/(c[i+1]-c[i]):0;
     return{lng:P[i][0]+(P[i+1][0]-P[i][0])*t,lat:P[i][1]+(P[i+1][1]-P[i][1])*t}};
@@ -1946,7 +1955,7 @@ async function geocode(v,limit){const u=`https://api.mapbox.com/search/searchbox
 function nameMatch(q,name){const a=q.toLowerCase().replace(/\s+/g,''),b=String(name||'').toLowerCase().replace(/\s+/g,'');if(!a||!b)return false;if(b.includes(a)||a.includes(b))return true;
   let best=0;for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++){let k=0;while(a[i+k]&&a[i+k]===b[j+k])k++;if(k>best)best=k}
   return best>=Math.max(3,Math.ceil(Math.min(a.length,b.length)*.6))}
-async function geoPlace(v){if(HPL[v])return HPL[v];try{const f=(await geocode(v))[0];if(!f||!nameMatch(v,f.label.split(',')[0]))return null;return HPL[v]={lat:f.lat,lng:f.lng,label:v}}catch(e){return null}}
+async function geoPlace(v){if(HPL[v])return HPL[v];try{const f=(await geocode(v,5)).find(f=>nameMatch(v,f.label.split(',')[0]));if(!f)return null;return HPL[v]={lat:f.lat,lng:f.lng,label:v}}catch(e){return null}}
 function geoSuggest(inp){clearTimeout(geoSuggest.t);const v=inp.value.trim();if(v.length<2||resolvePlace(v))return;
   geoSuggest.t=setTimeout(async()=>{try{const L=await geocode(v,5),dl=$('dl');dl.querySelectorAll('.geo').forEach(o=>o.remove());
     L.forEach(f=>{HPL[f.label]={lat:f.lat,lng:f.lng,label:f.label};const o=document.createElement('option');o.value=f.label;o.className='geo';dl.prepend(o)})}catch(e){}},350)}
@@ -1962,7 +1971,7 @@ $('bell').onclick=()=>showTab('notif');$('profBtn').onclick=()=>showTab('prof');
 ['fA','fB'].forEach(id=>$(id).addEventListener('input',e=>geoSuggest(e.target)));
 
 setInterval(()=>{if(LIVE&&!$('t-live').hidden)renderLive()},5000);
-window.initMap=init;window.bkkDebug={get map(){return map},get lines(){return XSEL},get live(){return LIVE},get BS(){return BS},rideA,stopLive,stopSheet,estArr};
+window.initMap=init;window.bkkDebug={get map(){return map},get lines(){return XSEL},get live(){return LIVE},get BS(){return BS},rideA,stopLive,stopSheet,estArr,estNext,get ebt(){return EBT}};
 
 }
 </script>
